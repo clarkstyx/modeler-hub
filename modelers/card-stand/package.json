@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
-    "validate": "tsx scripts/validate-exports.ts"
+    "validate": "tsx scripts/validate-exports.ts",
+    "artifact": "vite build && node scripts/artifact-page.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
