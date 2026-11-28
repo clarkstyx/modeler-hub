@@ -18,7 +18,7 @@ Four solids print side by side, 0.4 mm apart (`src/core/layout.ts` has every siz
 - **PANEL**: the backrest, hinged behind the shelf. Wide at the hinge, narrower further back.
 - **PROP**: the kickstand: two arms beside the narrow part of the panel, joined by a bar behind the
   panel's top end. Hinged on the rails, it swings up and over; the top corner of its bar drops into
-  one of **four grooves under the panel** (45°, 55°, 65°, 75° by default). The phone's weight holds
+  one of the **grooves under the panel** (four by default: 45°, 55°, 65°, 75°). The phone's weight holds
   it there; lift the panel to change angle.
 
 Hinges are **45° cones** on the moving part in cone sockets in the base (0.3 mm clearance), and the
@@ -27,23 +27,31 @@ wide), and nothing overhangs more than 45°, so it prints flat as placed.
 
 ## What you can change
 
-- **On the card**: two lines of text (4 fonts), a built-in picture (heart, star, paw, bolt, crown,
-  moon) or your own SVG in up to 3 colours, each placed anywhere. Colours are cut flush into the top
-  0.6 mm; anything landing on a gap or a hinge is left out, so text can run across parts.
-  "Engraved" does the same in one colour; "Plain" leaves the top alone.
-- **Colours**: card, text, picture; optionally a different colour for the panel and for the
+- **Looks**: eleven ready-made designs (Racer, Polka, Night sky, Beach, Sunburst, Honeycomb, Ticket,
+  Desk name, Initials, One colour, Plain). A look sets shape, pattern, text and colours, never the fit.
+- **Card shape**: classic bank-card corners, soft (6.5 mm radius), ticket (scooped) or cut corners.
+  Only the corners change; the footprint stays a bank card.
+- **Pattern** under the text (`src/geometry/patterns.ts`): border line, racing stripes, polka dots,
+  waves, sunburst, stars, honeycomb. It keeps 0.9 mm clear of the text and picture.
+- **On the card**: two lines of text (4 fonts), along the card or turned upright so the name reads
+  on the raised panel (a desk name card); a built-in picture (heart, star, paw, bolt, crown, moon) or
+  your own SVG in up to 3 colours. Everything is cut flush into the top 0.6 mm; anything landing on a
+  gap or a hinge is left out, so text and patterns can run across parts.
+  "Engraved" does the same in one colour (for single-colour printers); "Plain" leaves the top alone.
+- **Colours**: card, pattern, text, picture; optionally a different colour for the panel and for the
   kickstand and lip (that needs a multi-colour printer on every layer).
-- **The stand**: thickest phone (8–14 mm), lip height, shallowest and steepest angle.
+- **The stand**: thickest phone (8–14 mm), lip height, shallowest and steepest angle, 3 to 5 angles.
 - **Fit**: thickness, gap between parts, hinge clearance, groove width. Change after a test print.
 - Exports: 3MF (one object, a part per solid and per colour, filament slots set, settings embedded so
-  it reopens here), STL, a ZIP with both and a README.
+  it reopens here), one STL of everything, and a ZIP that adds **one STL per colour** in the same
+  position (`colours/1-card.stl`, `2-pattern.stl`, …) with a README: the set to sell as STL files.
 
 ## Not printed yet
 
 Everything below is checked in software only. **Print one before selling files or prints**, then log
 the result in the hub's `docs/PRINT_VALIDATION.md` and adjust `gap` / `pivotClear` here.
 
-- Tests (`npm test`): parts watertight and not touching as printed; lip, panel and kickstand swing
+- Tests (`npm test`, 51): parts watertight and not touching as printed; lip, panel and kickstand swing
   through their whole travel without rubbing the base or dipping below the table; the lip stops; at
   each of the four angles the bar is seated (touching, not cutting in), the panel cannot sink and
   the bar cannot slide out; overhang scan of every face; colours stay inside their part.
@@ -58,7 +66,7 @@ the result in the hub's `docs/PRINT_VALIDATION.md` and adjust `gap` / `pivotClea
 npm install
 npm run dev        # http://localhost:5187
 npm test           # vitest
-npm run validate   # presets, pictures, fonts, fit extremes; writes out/*.3mf
+npm run validate   # 70 cases: looks, every shape with every pattern, pictures, fonts, fit extremes; writes out/*.3mf
 npm run build      # production build (the hub passes --base=/m/card-stand/)
 ```
 

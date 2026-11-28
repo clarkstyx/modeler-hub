@@ -3,9 +3,10 @@ import { CONE_ASPECT, CONE_SEGMENTS, derive, type Layout, type Pivot } from "../
 import type { Artwork, Issue, Part, Ring } from "../core/types";
 import { kernel, track, type CrossSection, type Manifold } from "../shared/kernel";
 import { manifoldToMesh } from "../shared/mesh";
-import { box, cs, csIntersect, csOffset, csOpening, csSimplify, csSubtract, csTranslate, csUnion, mSubtract, mUnion, prism, rect, rectRing } from "../shared/shapes";
+import { box, cs, csIntersect, csOffset, csOpening, csRotate, csSimplify, csSubtract, csTranslate, csUnion, mSubtract, mUnion, prism, rect, rectRing } from "../shared/shapes";
 import { layoutText } from "../shared/textShapes";
 import { iconRings } from "./icons";
+import { cardOutline, patternSection } from "./patterns";
 
 export type BodyId = "BASE" | "LIP" | "PANEL" | "PROP";
 export const BODIES: BodyId[] = ["BASE", "LIP", "PANEL", "PROP"];
@@ -73,7 +74,7 @@ interface Outlines {
 }
 
 /** The flat outline of each part, hinge end included (it is cut to an arrow in 3D). */
-function outlines(lay: Layout): Outlines {
+function outlines(lay: Layout, p: CardParams): Outlines {
   const g = lay.gap, { lip, panel, prop } = lay;
   const rr = 1.2;
   const lipS = cs([rectRing(lip.noseX, lip.y0, lip.endX, lip.y1, [0, rr, rr, 0])]);
@@ -88,7 +89,7 @@ function outlines(lay: Layout): Outlines {
   ]);
   const pocket = cs([rectRing(lay.shelfWallX, lay.railY0, lay.rearBarX, lay.railY1, [0, rr + g, rr + g, 0])]);
   const window = cs([rectRing(lip.windowX0, lip.y0 - g, lip.windowX1, lip.y1 + g, [0, rr + g, rr + g, 0])]);
-  const card = rect(0, 0, CARD.length, CARD.width, CARD.corner);
+  const card = cardOutline(p.cardStyle);
   return { base: csSubtract(csSubtract(card, pocket), window), lip: lipS, panel: panelS, prop: propS };
 }
 
@@ -101,7 +102,7 @@ export interface Bodies {
 /** The four solids in the print pose, before any decoration. Requires an open arena. */
 export function buildBodies(p: CardParams, lay: Layout): Bodies {
   const T = lay.T, { lip, panel, prop } = lay;
-  const o = outlines(lay);
+  const o = outlines(lay, p);
   const grow = socketGrow(p.pivotClear);
 
   const W = lay.W;
@@ -134,7 +135,10 @@ export interface DecoLayer {
 
 const ringsToSection = (rings: Ring[], fill: "Positive" | "NonZero" | "EvenOdd" = "Positive") => cs(rings, fill);
 
-/** Text, icon and SVG artwork in card coordinates, one layer per colour, later layers on top. */
+/** Colour stays this far clear of the text and picture, so a pattern never crowds them. */
+export const PATTERN_HALO = 0.9;
+
+/** Pattern, text, icon and SVG artwork in card coordinates, one layer per colour, later layers on top. */
 export function buildDeco(p: CardParams, art: Artwork | null, issues: Issue[]): DecoLayer[] {
   if (p.decoStyle === "none") return [];
   const cx = CARD.length / 2, cy = CARD.width / 2;
@@ -143,7 +147,10 @@ export function buildDeco(p: CardParams, art: Artwork | null, issues: Issue[]): 
   for (const [value, size, x, y] of [[p.line1, p.line1Size, p.line1X, p.line1Y], [p.line2, p.line2Size, p.line2X, p.line2Y]] as [string, number, number, number][]) {
     if (!value.trim()) continue;
     const block = layoutText(value, p.font, size);
-    if (block.rings.length) text.push(csTranslate(ringsToSection(block.rings), cx + x, cy + y));
+    if (!block.rings.length) continue;
+    // Upright: a quarter turn, so the line reads left to right on the panel when it stands up.
+    const flat = ringsToSection(block.rings);
+    text.push(csTranslate(p.textTurn === "upright" ? csRotate(flat, -90) : flat, cx + x, cy + y));
   }
   if (text.length) layers.push({ name: "TEXT", hex: p.textColor.toUpperCase(), section: csUnion(text) });
 
@@ -164,6 +171,11 @@ export function buildDeco(p: CardParams, art: Artwork | null, issues: Issue[]): 
   } else if (p.icon !== "none") {
     const rings = iconRings(p.icon).map((r) => r.map(([x, y]) => [cx + p.iconX + x * p.iconSize, cy + p.iconY + y * p.iconSize] as [number, number]));
     layers.push({ name: "ICON", hex: p.iconColor.toUpperCase(), section: ringsToSection(rings) });
+  }
+  if (p.pattern !== "none") {
+    const pattern = patternSection(p.pattern, cardOutline(p.cardStyle));
+    const over = layers.length ? csOffset(csUnion(layers.map((l) => l.section)), PATTERN_HALO) : null;
+    layers.unshift({ name: "PATTERN", hex: p.patternColor.toUpperCase(), section: over ? csSubtract(pattern, over) : pattern });
   }
   // Later layers win where they overlap, so no two colours share space.
   for (let i = 0; i < layers.length; i++)
@@ -207,7 +219,8 @@ export function buildCard(p: CardParams, art: Artwork | null, layout: Layout = d
       const hit = csIntersect(layer.section, faces[body]);
       if (hit.isEmpty()) continue;
       const kept = csSimplify(csOpening(hit, MIN_STROKE / 2), OUTLINE_TOLERANCE);
-      if (kept.area() < hit.area() * 0.93) lost = true;
+      // A pattern always loses slivers where it meets a gap; only text and pictures are worth a warning.
+      if (layer.name !== "PATTERN" && kept.area() < hit.area() * 0.93) lost = true;
       if (kept.isEmpty()) continue;
       cuts.push(kept);
       if (p.decoStyle === "inlay") {

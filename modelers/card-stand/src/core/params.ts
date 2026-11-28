@@ -7,6 +7,9 @@ export type { FontId };
  * nothing has been printed yet: see the hub's docs/PRINT_VALIDATION.md.
  */
 export type DecoStyle = "inlay" | "engrave" | "none";
+export type CardStyle = "classic" | "soft" | "ticket" | "cut";
+export type PatternId = "none" | "border" | "stripes" | "dots" | "waves" | "rays" | "stars" | "hex";
+export type TextTurn = "along" | "upright";
 export type IconId = "none" | "heart" | "star" | "paw" | "bolt" | "crown" | "moon" | "svg";
 
 /** ISO/IEC 7810 ID-1, the bank card size. Fixed: the point is that it fits a wallet slot. */
@@ -14,7 +17,13 @@ export const CARD = { length: 85.6, width: 53.98, corner: 3.18 } as const;
 
 export interface CardParams {
   // --- what is on the card
+  /** The outline of the card: only the four corners change, the footprint stays a bank card. */
+  cardStyle: CardStyle;
   decoStyle: DecoStyle;
+  /** A pattern under the text and picture. It keeps clear of both. */
+  pattern: PatternId;
+  /** Along the card, or turned so it reads upright on the panel when the stand is open. */
+  textTurn: TextTurn;
   font: FontId;
   line1: string;
   line1Size: number;
@@ -40,6 +49,8 @@ export interface CardParams {
   /** Shallowest and steepest of the four panel angles; the other two are spaced evenly between. */
   angleLow: number;
   angleHigh: number;
+  /** How many grooves (angles) there are between the two. */
+  angleCount: number;
   /** Kickstand hinge, measured back from the panel hinge. */
   propPivot: number;
 
@@ -58,23 +69,27 @@ export interface CardParams {
   baseColor: string;
   panelColor: string;
   propColor: string;
+  patternColor: string;
   textColor: string;
   iconColor: string;
   layerHeight: number;
 }
 
 export const DEFAULT_PARAMS: CardParams = {
+  cardStyle: "classic",
   decoStyle: "inlay",
+  pattern: "stripes",
+  textTurn: "along",
   font: "sans",
   line1: "YOUR NAME",
   line1Size: 6,
   line1X: 8,
-  line1Y: 2,
+  line1Y: 4,
   line2: "POCKET PHONE STAND",
   line2Size: 3,
   line2X: 8,
-  line2Y: -8,
-  icon: "heart",
+  line2Y: -5,
+  icon: "star",
   iconSize: 8,
   iconX: -33,
   iconY: 21,
@@ -85,6 +100,7 @@ export const DEFAULT_PARAMS: CardParams = {
   lipWidth: 30,
   angleLow: 45,
   angleHigh: 75,
+  angleCount: 4,
   propPivot: 26,
 
   thickness: 3,
@@ -95,11 +111,12 @@ export const DEFAULT_PARAMS: CardParams = {
   bar: 4.5,
   grooveWidth: 2.4,
 
-  baseColor: "#2E6CAD",
-  panelColor: "#2E6CAD",
-  propColor: "#2E6CAD",
+  baseColor: "#1F3A5F",
+  panelColor: "#1F3A5F",
+  propColor: "#1F3A5F",
+  patternColor: "#F28C28",
   textColor: "#FFFFFF",
-  iconColor: "#F2B33D",
+  iconColor: "#F28C28",
   layerHeight: 0.2,
 };
 
@@ -119,6 +136,7 @@ export const LIMITS = {
   lipWidth: { min: 16, max: 38, step: 1 },
   angleLow: { min: 35, max: 60, step: 1 },
   angleHigh: { min: 60, max: 80, step: 1 },
+  angleCount: { min: 3, max: 5, step: 1 },
   propPivot: { min: 18, max: 34, step: 0.5 },
   thickness: { min: 2.6, max: 4, step: 0.1 },
   gap: { min: 0.3, max: 0.6, step: 0.05 },
@@ -134,6 +152,26 @@ export const DECO_LABELS: Record<DecoStyle, string> = {
   inlay: "Colours, flush with the top",
   engrave: "Engraved (one colour)",
   none: "Plain",
+};
+export const CARD_STYLE_LABELS: Record<CardStyle, string> = {
+  classic: "Classic (bank card corners)",
+  soft: "Soft (big round corners)",
+  ticket: "Ticket (scooped corners)",
+  cut: "Cut corners",
+};
+export const PATTERN_LABELS: Record<PatternId, string> = {
+  none: "None",
+  border: "Border line",
+  stripes: "Racing stripes",
+  dots: "Polka dots",
+  waves: "Waves",
+  rays: "Sunburst",
+  stars: "Starry",
+  hex: "Honeycomb",
+};
+export const TEXT_TURN_LABELS: Record<TextTurn, string> = {
+  along: "Along the card",
+  upright: "Upright when the stand is open",
 };
 export const ICON_LABELS: Record<IconId, string> = {
   none: "None",
@@ -158,10 +196,22 @@ export interface Preset {
   blurb: string;
   set: Partial<CardParams>;
 }
+const one = (c: string) => ({ baseColor: c, panelColor: c, propColor: c });
+const NAME = { line1: "YOUR NAME", line1Size: 6, line1X: 8, line1Y: 4, line2: "POCKET PHONE STAND", line2Size: 3, line2X: 8, line2Y: -5, textTurn: "along" as TextTurn, font: "sans" };
+const CORNER = { iconSize: 8, iconX: -33, iconY: 21 };
+/** Ready-made looks. Each sets the whole design (shape, pattern, text, picture, colours), never the fit. */
 export const PRESETS: Preset[] = [
-  { id: "name", label: "Name card", blurb: "Name, a small line, an icon", set: { line1: "YOUR NAME", line1Size: 6, line1X: 8, line1Y: 2, line2: "POCKET PHONE STAND", line2Size: 3, line2X: 8, line2Y: -8, icon: "heart", iconSize: 8, iconX: -33, iconY: 21, decoStyle: "inlay" } },
-  { id: "initials", label: "Initials", blurb: "Two big letters", set: { line1: "AB", line1Size: 13, line1X: 14, line1Y: 0, line2: "", icon: "star", iconSize: 8, iconX: -33, iconY: 21, decoStyle: "inlay" } },
-  { id: "plain", label: "Plain", blurb: "No text, one colour", set: { line1: "", line2: "", icon: "none", decoStyle: "none" } },
+  { id: "racer", label: "Racer", blurb: "Navy, orange stripes", set: { ...NAME, ...CORNER, ...one("#1F3A5F"), cardStyle: "classic", decoStyle: "inlay", pattern: "stripes", patternColor: "#F28C28", textColor: "#FFFFFF", icon: "star", iconColor: "#F28C28" } },
+  { id: "polka", label: "Polka", blurb: "Pink, white dots", set: { ...NAME, ...CORNER, ...one("#F28CB1"), cardStyle: "soft", decoStyle: "inlay", pattern: "dots", patternColor: "#FFFFFF", textColor: "#3D2C4E", icon: "heart", iconColor: "#3D2C4E" } },
+  { id: "night", label: "Night sky", blurb: "Stars and a moon", set: { ...NAME, ...CORNER, ...one("#1B2A49"), cardStyle: "classic", decoStyle: "inlay", pattern: "stars", patternColor: "#F2C14E", textColor: "#FFFFFF", icon: "moon", iconColor: "#F2C14E" } },
+  { id: "beach", label: "Beach", blurb: "Teal with waves", set: { ...NAME, ...one("#2A9D8F"), cardStyle: "soft", decoStyle: "inlay", pattern: "waves", patternColor: "#FFFFFF", textColor: "#FFFFFF", icon: "none", line1Y: 8, line2Y: -1 } },
+  { id: "sunburst", label: "Sunburst", blurb: "Orange rays, a crown", set: { ...NAME, ...CORNER, ...one("#F4A261"), cardStyle: "cut", decoStyle: "inlay", pattern: "rays", patternColor: "#FFD9A0", textColor: "#4A2C17", icon: "crown", iconColor: "#4A2C17" } },
+  { id: "honey", label: "Honeycomb", blurb: "Yellow and black", set: { ...NAME, ...one("#F2B33D"), cardStyle: "cut", decoStyle: "inlay", pattern: "hex", patternColor: "#2B2B2B", textColor: "#2B2B2B", icon: "none" } },
+  { id: "ticket", label: "Ticket", blurb: "Border, scooped corners", set: { ...NAME, ...CORNER, ...one("#B23A48"), cardStyle: "ticket", decoStyle: "inlay", pattern: "border", patternColor: "#F6E7C1", textColor: "#F6E7C1", icon: "star", iconColor: "#F6E7C1" } },
+  { id: "desk", label: "Desk name", blurb: "Name reads upright", set: { ...one("#2B2D42"), cardStyle: "classic", decoStyle: "inlay", pattern: "border", patternColor: "#EDF2F4", textColor: "#EDF2F4", textTurn: "upright", font: "sans", line1: "ALEX", line1Size: 9, line1X: 14, line1Y: 0, line2: "", icon: "none" } },
+  { id: "initials", label: "Initials", blurb: "Two big letters", set: { ...one("#3A7D44"), cardStyle: "soft", decoStyle: "inlay", pattern: "border", patternColor: "#FFFFFF", textColor: "#FFFFFF", textTurn: "along", font: "rounded", line1: "AB", line1Size: 13, line1X: 14, line1Y: 0, line2: "", icon: "none" } },
+  { id: "engraved", label: "One colour", blurb: "Engraved, any printer", set: { ...NAME, ...CORNER, ...one("#6C8EAD"), cardStyle: "classic", decoStyle: "engrave", pattern: "stripes", icon: "star" } },
+  { id: "plain", label: "Plain", blurb: "Nothing on it", set: { ...one("#2E6CAD"), cardStyle: "classic", decoStyle: "none", pattern: "none", line1: "", line2: "", icon: "none" } },
 ];
 
 export const clamp = (v: number, lim: { min: number; max: number }) => Math.min(lim.max, Math.max(lim.min, v));

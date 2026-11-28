@@ -10,7 +10,7 @@ import { CARD, type CardParams } from "./params";
  *   PANEL  the backrest; hinged behind the shelf, leans back onto the kickstand
  *   PROP   the kickstand: two arms beside the panel, a cross bar behind its top end;
  *          hinged on the rails, it swings up and over and its bar corner drops into
- *          one of four grooves under the panel
+ *          one of the grooves under the panel
  * Hinges are 45° cones on the moving part, in cone sockets in the base: nothing
  * bridges, nothing overhangs more than 45°.
  */
@@ -122,7 +122,8 @@ export function solveSeat(theta: number, D: number, reach: number, half: number,
 
 export function stopAngles(p: CardParams): number[] {
   const lo = Math.min(p.angleLow, p.angleHigh), hi = Math.max(p.angleLow, p.angleHigh);
-  return [0, 1, 2, 3].map((i) => lo + ((hi - lo) * i) / 3);
+  const n = Math.max(2, Math.round(p.angleCount));
+  return Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
 }
 
 export function derive(p: CardParams): Layout {
@@ -177,7 +178,7 @@ export function derive(p: CardParams): Layout {
     const s = sorted[i];
     if (s.s1 > panel.length - 1.2) problems.push(`The groove for ${s.angle.toFixed(0)}° falls off the top of the panel: raise the lowest angle or move the kickstand hinge back.`);
     if (s.s0 < 5) problems.push(`The groove for ${s.angle.toFixed(0)}° is on the panel hinge: lower the steepest angle.`);
-    if (i > 0 && s.s0 - sorted[i - 1].s1 < 1.2) problems.push("The four angles are too close together: the grooves run into each other.");
+    if (i > 0 && s.s0 - sorted[i - 1].s1 < 1.2) problems.push("The angles are too close together: the grooves run into each other. Use fewer angles or spread them wider.");
   }
   if (T - grooveDepth - (p.decoStyle === "none" ? 0 : p.inlayDepth) < 0.6) problems.push("The grooves and the colour inlay leave too thin a skin: make the card thicker, the inlay shallower or the grooves narrower.");
 

@@ -1,11 +1,14 @@
-import { DECO_LABELS, DEFAULT_PARAMS, FONT_LABELS, ICON_LABELS, LIMITS, type CardParams } from "./params";
+import { CARD_STYLE_LABELS, DECO_LABELS, DEFAULT_PARAMS, FONT_LABELS, ICON_LABELS, LIMITS, PATTERN_LABELS, TEXT_TURN_LABELS, type CardParams } from "./params";
 
 const CHOICES: Partial<Record<keyof CardParams, string[]>> = {
   decoStyle: Object.keys(DECO_LABELS),
+  cardStyle: Object.keys(CARD_STYLE_LABELS),
+  pattern: Object.keys(PATTERN_LABELS),
+  textTurn: Object.keys(TEXT_TURN_LABELS),
   icon: Object.keys(ICON_LABELS),
   font: Object.keys(FONT_LABELS),
 };
-const COLOURS: (keyof CardParams)[] = ["baseColor", "panelColor", "propColor", "textColor", "iconColor"];
+const COLOURS: (keyof CardParams)[] = ["baseColor", "panelColor", "propColor", "patternColor", "textColor", "iconColor"];
 
 export interface Recipe {
   app: "card-stand";
@@ -33,6 +36,7 @@ export function parseRecipe(json: string | object): CardParams {
       if (!Number.isFinite(n)) continue;
       const lim = (LIMITS as Record<string, { min: number; max: number } | undefined>)[key];
       out[key] = lim ? Math.min(lim.max, Math.max(lim.min, n)) : n;
+      if (key === "angleCount") out[key] = Math.round(out[key] as number);
     } else if (typeof def === "string" && typeof v === "string") {
       if (COLOURS.includes(key)) { if (/^#[0-9a-f]{6}$/i.test(v)) out[key] = v.toUpperCase(); }
       else if (!CHOICES[key] || CHOICES[key]!.includes(v)) out[key] = key === "line1" || key === "line2" ? v.slice(0, 40) : v;

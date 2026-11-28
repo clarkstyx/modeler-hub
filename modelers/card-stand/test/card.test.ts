@@ -28,6 +28,11 @@ const VARIANTS: [string, Partial<CardParams>][] = [
   ["thick phone, tall lip", { phone: 14, lipHeight: 10 }],
   ["wide angles", { angleLow: 40, angleHigh: 80 }],
   ["engraved", { decoStyle: "engrave" }],
+  ["soft corners", { cardStyle: "soft" }],
+  ["ticket corners", { cardStyle: "ticket" }],
+  ["cut corners", { cardStyle: "cut" }],
+  ["three angles", { angleCount: 3 }],
+  ["five angles", { angleCount: 5, angleLow: 40, angleHigh: 78 }],
 ];
 
 describe("layout", () => {
@@ -36,6 +41,8 @@ describe("layout", () => {
     expect(l.problems).toEqual([]);
     expect([l.L, l.W]).toEqual([CARD.length, CARD.width]);
     expect(l.stops.map((s) => s.angle)).toEqual([45, 55, 65, 75]);
+    expect(derive(P({ angleCount: 3 })).stops.map((s) => s.angle)).toEqual([45, 60, 75]);
+    expect(derive(P({ angleCount: 5, angleLow: 40, angleHigh: 80 })).stops.map((s) => s.angle)).toEqual([40, 50, 60, 70, 80]);
     // steeper panel = groove nearer the hinge, kickstand leaning further forward
     for (let i = 1; i < l.stops.length; i++) {
       expect(l.stops[i].s1).toBeLessThan(l.stops[i - 1].s0 - 1.2);
@@ -68,6 +75,7 @@ describe("layout", () => {
   it("says so in plain words when the settings cannot work", () => {
     expect(derive(P({ phone: 8, lipHeight: 10 })).problems.join(" ")).toMatch(/lip is too tall/);
     expect(errorsOf(P({ angleLow: 60, angleHigh: 62 })).join(" ")).toMatch(/at least 21°/);
+    expect(errorsOf(P({ angleCount: 5, angleLow: 50, angleHigh: 70 })).join(" ")).toMatch(/grooves run/);
     expect(solveSeat(Math.PI / 2, 60, 20, 1.5, 2.4)).toBeNull();
   });
 });
@@ -164,11 +172,11 @@ describe("moving", () => {
       });
     });
 
-  for (const [name, patch] of [["defaults", {}], ["thin card", { thickness: 2.6, grooveWidth: 2 }], ["thick card", { thickness: 4 }], ["wide angles", { angleLow: 40, angleHigh: 80 }], ["hinge forward", { propPivot: 22 }]] as [string, Partial<CardParams>][])
-    it(`${name}: at each of the four angles the bar sits in its groove and holds the panel up`, () => {
+  for (const [name, patch] of [["defaults", {}], ["thin card", { thickness: 2.6, grooveWidth: 2 }], ["thick card", { thickness: 4 }], ["wide angles", { angleLow: 40, angleHigh: 80 }], ["hinge forward", { propPivot: 22 }], ["three angles", { angleCount: 3 }], ["five angles", { angleCount: 5, angleLow: 40, angleHigh: 78 }]] as [string, Partial<CardParams>][])
+    it(`${name}: at every angle the bar sits in its groove and holds the panel up`, () => {
       withArena(() => {
         const c = buildCard(P({ ...patch, decoStyle: "none" }), null), l = c.layout, S = c.solids;
-        expect(l.stops).toHaveLength(4);
+        expect(l.stops).toHaveLength(P(patch).angleCount);
         const lip = posed(S.LIP, l.lip, l.lip.stopDeg);
         for (const s of l.stops) {
           const panel = posed(S.PANEL, l.panel, s.angle), prop = posed(S.PROP, l.prop, s.prop);
@@ -197,7 +205,7 @@ describe("decoration", () => {
         const bb = inl.solid.boundingBox();
         expect(bb.max[2]).toBeCloseTo(p.thickness, 6);
         expect(bb.min[2]).toBeCloseTo(p.thickness - p.inlayDepth, 6);
-        expect(inl.hex).toBe(inl.name.endsWith("TEXT") ? "#FFFFFF" : "#F2B33D");
+        expect(inl.hex).toBe(inl.name.endsWith("TEXT") ? "#FFFFFF" : "#F28C28");
         // an inlay touches only its own part
         for (const b of BODIES) if (b !== inl.body) expect(inl.solid.minGap(c.solids[b], 1)).toBeGreaterThan(0.3);
         expect(inl.solid.minGap(c.solids[inl.body], 1)).toBeLessThan(1e-6);
@@ -207,7 +215,7 @@ describe("decoration", () => {
 
   it("splits text that runs over several parts, and drops what lands on a gap", () => {
     withArena(() => {
-      const c = buildCard(P({ line1: "WWWWWWWWWW", line1Size: 9, line1X: 0, line1Y: 0, line2: "", icon: "none" }), null);
+      const c = buildCard(P({ line1: "WWWWWWWWWW", line1Size: 9, line1X: 0, line1Y: 0, line2: "", icon: "none", pattern: "none" }), null);
       const hit = new Set(c.inlays.map((i) => i.body));
       expect(hit.has("PANEL") && hit.has("BASE")).toBe(true);
     });
@@ -217,7 +225,7 @@ describe("decoration", () => {
     const inlay = generate(P(), null), eng = generate(P({ decoStyle: "engrave" }), null), plain = generate(P({ decoStyle: "none" }), null);
     expect(eng.parts.map((x) => x.name)).toEqual(BODIES);
     expect(plain.parts.map((x) => x.name)).toEqual(BODIES);
-    expect(eng.colours).toEqual(["#2E6CAD"]);
+    expect(eng.colours).toEqual(["#1F3A5F"]);
     expect(eng.volume).toBeLessThan(plain.volume - 50);
     expect(inlay.volume).toBeCloseTo(plain.volume, 0);
     expect(inlay.colours).toHaveLength(3);
@@ -231,7 +239,7 @@ describe("decoration", () => {
       bounds: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
     };
     withArena(() => {
-      const c = buildCard(P({ icon: "svg", iconSize: 12, iconX: 5, iconY: 14, line1: "", line2: "" }), art);
+      const c = buildCard(P({ icon: "svg", iconSize: 12, iconX: 5, iconY: 14, line1: "", line2: "", pattern: "none" }), art);
       const red = c.inlays.find((i) => i.hex === "#CC0000")!, green = c.inlays.find((i) => i.hex === "#00AA00")!;
       expect(red.body).toBe("PANEL");
       expect(red.solid.boundingBox().min[1]).toBeGreaterThan(green.solid.boundingBox().max[1] - 0.5);
@@ -240,9 +248,34 @@ describe("decoration", () => {
     expect(generate(P({ icon: "svg" }), null).issues.map((i) => i.message).join(" ")).toMatch(/Choose an SVG/);
   });
 
+  it("every pattern builds, stays clear of the text and keeps its strokes printable", () => {
+    for (const pattern of ["border", "stripes", "dots", "waves", "rays", "stars", "hex"] as const) {
+      const r = generate(P({ pattern }), null);
+      expect(r.exportable, pattern).toBe(true);
+      expect(r.issues.filter((i) => i.severity !== "info"), pattern).toEqual([]);
+      const vol = r.parts.filter((x) => x.name.endsWith("_PATTERN")).reduce((s, x) => s + x.volume, 0);
+      expect(vol, pattern).toBeGreaterThan(10);
+      withArena(() => {
+        const c = buildCard(P({ pattern }), null);
+        const text = c.inlays.filter((i) => i.name.endsWith("_TEXT") || i.name.endsWith("_ICON"));
+        for (const pat of c.inlays.filter((i) => i.name.endsWith("_PATTERN")))
+          for (const t of text) if (t.body === pat.body) expect(pat.solid.minGap(t.solid, 2), `${pattern} ${pat.body}`).toBeGreaterThan(0.4);
+      });
+    }
+  });
+
+  it("upright text is a quarter turn: tall and narrow on the card, reading left to right on the raised panel", () => {
+    withArena(() => {
+      const along = buildCard(P({ line1: "ALEX", line1Size: 8, line1X: 14, line1Y: 0, line2: "", icon: "none", pattern: "none" }), null).inlays.find((i) => i.name === "PANEL_TEXT")!.solid.boundingBox();
+      const up = buildCard(P({ line1: "ALEX", line1Size: 8, line1X: 14, line1Y: 0, line2: "", icon: "none", pattern: "none", textTurn: "upright" }), null).inlays.find((i) => i.name === "PANEL_TEXT")!.solid.boundingBox();
+      expect(along.max[0] - along.min[0]).toBeCloseTo(up.max[1] - up.min[1], 1);
+      expect(up.max[0] - up.min[0]).toBeCloseTo(8, 0);
+    });
+  });
+
   it("every built-in picture builds", () => {
     for (const icon of ["heart", "star", "paw", "bolt", "crown", "moon"] as const) {
-      const r = generate(P({ icon, iconSize: 14, iconX: 10, iconY: 0, line1: "", line2: "" }), null);
+      const r = generate(P({ icon, iconSize: 14, iconX: 10, iconY: 0, line1: "", line2: "", pattern: "none" }), null);
       expect(r.exportable, icon).toBe(true);
       expect(r.issues, icon).toEqual([]);
       const part = r.parts.find((x) => x.name === "PANEL_ICON")!;
@@ -258,16 +291,23 @@ describe("files", () => {
     const bytes = card3MF(r, p, "card-stand-alex");
     const files = unzipSync(bytes);
     const model = strFromU8(files["3D/3dmodel.model"]);
-    for (const name of ["BASE", "LIP", "PANEL", "PROP", "PANEL_TEXT", "BASE_ICON"]) expect(model).toContain(`name="${name}"`);
+    for (const name of ["BASE", "LIP", "PANEL", "PROP", "PANEL_PATTERN", "PROP_PATTERN", "PANEL_TEXT", "BASE_ICON"]) expect(model).toContain(`name="${name}"`);
     expect(model.match(/<item /g)).toHaveLength(1);
     const cfg = strFromU8(files["Metadata/model_settings.config"]);
-    expect(cfg).toMatch(/PANEL_TEXT"\/>\s*<metadata key="extruder" value="2"/);
+    // filament slots: 1 card, 2 pattern (and the picture, same orange), 3 text
+    expect(cfg).toMatch(/PANEL_PATTERN"\/>\s*<metadata key="extruder" value="2"/);
+    expect(cfg).toMatch(/PANEL_TEXT"\/>\s*<metadata key="extruder" value="3"/);
+    expect(cfg).toMatch(/BASE_ICON"\/>\s*<metadata key="extruder" value="2"/);
     expect(parseRecipe(readProjectFrom3MF(bytes)!)).toEqual(p);
     const xs = [...model.matchAll(/<vertex x="([-\d.]+)"/g)].map((m) => +m[1]);
     expect(Math.min(...xs)).toBeCloseTo(BED_OFFSET.x, 5);
     const zip = unzipSync(cardZip(r, p, "card-stand-alex"));
-    expect(Object.keys(zip).sort()).toEqual(["README.txt", "card-stand-alex.3mf", "card-stand-alex.stl"]);
+    expect(Object.keys(zip).sort()).toEqual(["README.txt", "card-stand-alex.3mf", "card-stand-alex.stl", "colours/1-card.stl", "colours/2-pattern-icon.stl", "colours/3-text.stl"]);
     expect(strFromU8(zip["README.txt"])).toMatch(/No supports/);
+    expect(strFromU8(zip["README.txt"])).toMatch(/colours\/3-text\.stl {2}#FFFFFF/);
+    // binary STL: 84-byte header + 50 bytes a triangle; the colour files add up to the whole card
+    const tris = (name: string) => new DataView(zip[name].buffer, zip[name].byteOffset).getUint32(80, true);
+    expect(tris("colours/1-card.stl") + tris("colours/2-pattern-icon.stl") + tris("colours/3-text.stl")).toBe(tris("card-stand-alex.stl"));
   });
 
   it("settings survive a round trip and bad values are clamped or dropped", () => {

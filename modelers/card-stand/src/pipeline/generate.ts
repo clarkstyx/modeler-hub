@@ -7,7 +7,7 @@ import { toRecipe } from "../core/recipe";
 import { withArena } from "../shared/kernel";
 import { validateMesh } from "../shared/mesh";
 import { mIntersect } from "../shared/shapes";
-import { partsToStl } from "../shared/stl";
+import { meshToStl, partsToStl } from "../shared/stl";
 import { buildThreeMF } from "../export/threeMF";
 import { BODIES, buildCard } from "../geometry/buildCard";
 
@@ -91,14 +91,38 @@ export function readme(result: GenerateResult, params: CardParams, title: string
     (result.colours.length > 1 ? `COLOURS: ${result.colours.length} filaments (${result.colours.join(", ")}). The text and picture are the top ${params.inlayDepth} mm only.\n` : "") +
     `\nAFTER PRINTING: push the three flaps up from underneath to free them (front lip, big panel, kickstand frame). They may click loose the first time.\n\n` +
     `USE: flip the front lip up. Lift the panel, swing the kickstand frame up behind it, and lower the panel until the frame's bar drops into a groove underneath.\n` +
-    `Four grooves give ${angles}. For phones up to ${params.phone} mm thick with their case.\n\n` +
+    `${result.layout?.stops.length ?? 0} grooves give ${angles}. For phones up to ${params.phone} mm thick with their case.\n\n` +
     `Not print-tested yet by Valencia Modelers: print one and check the hinges move before making a batch.\n`
   );
 }
 
-/** 3MF + one STL of everything + README. */
+/** What each colour is called in the STL set: the card itself, then pattern, text and picture. */
+function colourName(parts: Part[]): string {
+  const kinds = new Set(parts.map((p) => (BODIES.includes(p.name as (typeof BODIES)[number]) ? "card" : p.name.slice(p.name.indexOf("_") + 1).toLowerCase().replace(/_\d+$/, ""))));
+  return [...kinds].join("-");
+}
+
+/**
+ * 3MF + STLs + README. For slicers that take STL only (and for selling the
+ * files): one STL of everything, and one STL per colour in the same position,
+ * to load together as one object with several parts.
+ */
 export function cardZip(result: GenerateResult, params: CardParams, title: string): Uint8Array {
-  return zipSync({ [`${title}.3mf`]: card3MF(result, params, title), [`${title}.stl`]: cardStl(result, title), "README.txt": strToU8(readme(result, params, title)) }, { level: 6 });
+  const files: Record<string, Uint8Array> = { [`${title}.3mf`]: card3MF(result, params, title), [`${title}.stl`]: cardStl(result, title) };
+  const placed = onBed(result.parts);
+  let note = "";
+  if (result.colours.length > 1) {
+    result.colours.forEach((hex, i) => {
+      const group = placed.filter((p) => p.hex === hex);
+      const name = `colours/${i + 1}-${colourName(group)}.stl`;
+      files[name] = group.length === 1 ? meshToStl(group[0].mesh, title) : partsToStl(group, title);
+      note += `  ${name}  ${hex}\n`;
+    });
+    note = `\nSTL BY COLOUR (folder "colours"): the files share one position. Drag them into the slicer together, answer Yes to ` +
+      `"load as a single object with multiple parts", and give each part its filament:\n${note}`;
+  }
+  files["README.txt"] = strToU8(readme(result, params, title) + note);
+  return zipSync(files, { level: 6 });
 }
 
 export { withArena };

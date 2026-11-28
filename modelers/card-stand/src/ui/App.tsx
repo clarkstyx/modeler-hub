@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CARD, DECO_LABELS, DEFAULT_PARAMS, FONT_LABELS, ICON_LABELS, LIMITS, PRESETS, type CardParams, type DecoStyle, type FontId, type IconId } from "../core/params";
+import { CARD, CARD_STYLE_LABELS, DECO_LABELS, DEFAULT_PARAMS, FONT_LABELS, ICON_LABELS, LIMITS, PATTERN_LABELS, PRESETS, TEXT_TURN_LABELS, type CardParams, type CardStyle, type DecoStyle, type FontId, type IconId, type PatternId, type TextTurn } from "../core/params";
 import { parseRecipe, toRecipe } from "../core/recipe";
 import type { Artwork } from "../core/types";
 import { readProjectFrom3MF } from "../export/threeMF";
@@ -96,19 +96,28 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand"><span className="dot" /><div><h1>Card Stand</h1><small>A phone stand the size of a bank card · Valencia Modelers</small></div></div>
 
-        <Section title="1 · What is on the card">
+        <Section title="1 · Pick a look">
           <div className="presets">
             {PRESETS.map((pr) => (
-              <button key={pr.id} onClick={() => setParams((p) => ({ ...p, ...pr.set }))}><b>{pr.label}</b><small>{pr.blurb}</small></button>
+              <button key={pr.id} onClick={() => setParams((p) => ({ ...p, ...pr.set }))}>
+                <b><span className="swatch" style={{ background: pr.set.baseColor }} />{pr.set.patternColor && pr.set.decoStyle === "inlay" && <span className="swatch" style={{ background: pr.set.patternColor }} />}{pr.label}</b><small>{pr.blurb}</small>
+              </button>
             ))}
           </div>
+          <small className="hint">A look sets the shape, pattern, text and colours. Change anything below afterwards.</small>
+        </Section>
+
+        <Section title="2 · What is on the card">
+          <Choice label="Card shape" value={params.cardStyle} set={(v) => set("cardStyle", v as CardStyle)} options={(Object.keys(CARD_STYLE_LABELS) as CardStyle[]).map((s) => ({ value: s, label: CARD_STYLE_LABELS[s] }))} />
           <Choice label="Style" value={params.decoStyle} set={(v) => set("decoStyle", v as DecoStyle)} options={(Object.keys(DECO_LABELS) as DecoStyle[]).map((s) => ({ value: s, label: DECO_LABELS[s] }))} />
           {decorated && <>
+            <Choice label="Pattern" value={params.pattern} set={(v) => set("pattern", v as PatternId)} options={(Object.keys(PATTERN_LABELS) as PatternId[]).map((s) => ({ value: s, label: PATTERN_LABELS[s] }))} />
             {textField("Big line", "line1", "YOUR NAME")}
             <Num label="Big line: letter height" value={params.line1Size} set={(v) => set("line1Size", v)} {...LIMITS.line1Size} />
             {textField("Small line", "line2", "POCKET PHONE STAND")}
             <Num label="Small line: letter height" value={params.line2Size} set={(v) => set("line2Size", v)} {...LIMITS.line2Size} />
             <Choice label="Font" value={params.font as string} set={(v) => set("font", v as FontId)} options={Object.keys(FONT_LABELS).map((f) => ({ value: f, label: FONT_LABELS[f] }))} />
+            <Choice label="Text direction" value={params.textTurn} set={(v) => set("textTurn", v as TextTurn)} options={(Object.keys(TEXT_TURN_LABELS) as TextTurn[]).map((s) => ({ value: s, label: TEXT_TURN_LABELS[s] }))} />
             <Choice label="Picture" value={params.icon} set={(v) => set("icon", v as IconId)} options={(Object.keys(ICON_LABELS) as IconId[]).map((s) => ({ value: s, label: ICON_LABELS[s] }))} />
             {params.icon === "svg" && <>
               <label className="field"><span>SVG with filled shapes (up to 3 colours)</span><br />{fileInput(".svg,image/svg+xml")}</label>
@@ -118,7 +127,7 @@ export default function App() {
           </>}
         </Section>
 
-        {decorated && <Section title="2 · Move things" open={false}>
+        {decorated && <Section title="3 · Move things" open={false}>
           <small className="hint">Measured from the middle of the card. Left is the phone end. Colour is left out on the gaps and hinges.</small>
           <Num label="Big line: left / right" value={params.line1X} set={(v) => set("line1X", v)} {...LIMITS.line1X} />
           <Num label="Big line: down / up" value={params.line1Y} set={(v) => set("line1Y", v)} {...LIMITS.line1Y} />
@@ -130,7 +139,7 @@ export default function App() {
           </>}
         </Section>}
 
-        <Section title="3 · Colours">
+        <Section title="4 · Colours">
           <Colour label="Card" value={params.baseColor} set={(v) => setParams((p) => (oneColour ? { ...p, baseColor: v, panelColor: v, propColor: v } : { ...p, baseColor: v }))} />
           <label className="field"><input type="checkbox" checked={!oneColour} onChange={(e) => setParams((p) => (e.target.checked ? { ...p, panelColor: "#F2B33D" } : { ...p, panelColor: p.baseColor, propColor: p.baseColor }))} /> Different colours for the moving parts</label>
           {!oneColour && <>
@@ -138,19 +147,21 @@ export default function App() {
             <Colour label="Kickstand and lip" value={params.propColor} set={(v) => set("propColor", v)} />
           </>}
           {params.decoStyle === "inlay" && <>
+            {params.pattern !== "none" && <Colour label="Pattern" value={params.patternColor} set={(v) => set("patternColor", v)} />}
             <Colour label="Text" value={params.textColor} set={(v) => set("textColor", v)} />
             {params.icon !== "none" && params.icon !== "svg" && <Colour label="Picture" value={params.iconColor} set={(v) => set("iconColor", v)} />}
           </>}
         </Section>
 
-        <Section title="4 · The stand" open={false}>
+        <Section title="5 · The stand" open={false}>
           <Num label="Thickest phone, with its case" value={params.phone} set={(v) => set("phone", v)} {...LIMITS.phone} />
           <Num label="Front lip height" value={params.lipHeight} set={(v) => set("lipHeight", v)} {...LIMITS.lipHeight} />
           <Num label="Shallowest angle" value={params.angleLow} set={(v) => set("angleLow", v)} {...LIMITS.angleLow} unit="°" />
-          <Num label="Steepest angle" value={params.angleHigh} set={(v) => set("angleHigh", v)} {...LIMITS.angleHigh} unit="°" hint="Four grooves under the panel, spaced evenly between the two." />
+          <Num label="Steepest angle" value={params.angleHigh} set={(v) => set("angleHigh", v)} {...LIMITS.angleHigh} unit="°" />
+          <Num label="How many angles" value={params.angleCount} set={(v) => set("angleCount", Math.round(v))} {...LIMITS.angleCount} unit="" hint="One groove under the panel for each, spaced evenly between the two." />
         </Section>
 
-        <Section title="5 · Fit and printer" open={false}>
+        <Section title="6 · Fit and printer" open={false}>
           <small className="hint">Change these only after a test print.</small>
           <Num label="Card thickness" value={params.thickness} set={(v) => set("thickness", v)} {...LIMITS.thickness} />
           <Num label="Gap between the parts" value={params.gap} set={(v) => set("gap", v)} {...LIMITS.gap} hint="Parts fused together: go up. Too loose: go down." />
@@ -161,11 +172,11 @@ export default function App() {
           <Num label="Groove width" value={params.grooveWidth} set={(v) => set("grooveWidth", v)} {...LIMITS.grooveWidth} />
         </Section>
 
-        <Section title="6 · Download">
+        <Section title="7 · Download">
           <div className="btns">
             <button className="primary" onClick={download3mf} disabled={!canExport}>3MF (colours set)</button>
             <button onClick={downloadStl} disabled={!canExport}>STL</button>
-            <button onClick={downloadZip} disabled={!canExport}>Everything (ZIP)</button>
+            <button onClick={downloadZip} disabled={!canExport}>Everything (ZIP, STL per colour)</button>
           </div>
           <div className="btns">
             <button onClick={saveSettings}>Save settings</button>
