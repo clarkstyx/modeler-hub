@@ -239,6 +239,20 @@ The `launch-checklist` skill in this repo has the full version. Short form:
 
 ---
 
+## Part 6b. "New" badges and Watch clips on the home page
+
+**Mark a modeler as new:** in `modelers.json`, add `"new": true,` to that modeler. It gets a red New
+badge and appears in the "Just added" strip at the top of the home page. Remove the line after about a
+month, so the strip stays fresh. With no modeler marked new, the strip disappears by itself.
+
+**Add a Watch clip:** record 10 to 15 seconds on your phone: type a name, move one slider, show the
+finished print. Then either
+- upload it to YouTube (a Short is fine) and add `"video": "https://youtube.com/shorts/…",` to that
+  modeler, or
+- save it as an MP4 under 5 MB in `public/media/<id>.mp4` and add `"video": "/media/<id>.mp4",`.
+
+The card then shows a "▶ Watch" button next to "Try it". Modelers without a clip show only "Try it".
+
 ## Part 7. Troubleshooting
 
 | Symptom | Likely cause | Fix |

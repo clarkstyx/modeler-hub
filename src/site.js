@@ -48,24 +48,82 @@ export function renderAccount(me) {
   }
 }
 
+// A modeler can have a short clip: "video" in modelers.json is either a file
+// in public/media/ (e.g. "/media/name-keychain.mp4") or a YouTube link.
+function youtubeId(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'youtu.be') return u.pathname.slice(1);
+    if (!/(^|\.)youtube\.com$/.test(u.hostname)) return null;
+    if (u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2];
+    return u.searchParams.get('v');
+  } catch (_) {
+    return null;
+  }
+}
+
+let player;
+/** Opens the clip in a pop-up window over the page. */
+export function watch(m) {
+  if (!player) {
+    player = document.createElement('dialog');
+    player.className = 'player';
+    player.innerHTML = `<div class="player-head"><b></b><button class="btn" type="button">Close</button></div><div class="player-body"></div>`;
+    player.querySelector('button').addEventListener('click', () => player.close());
+    player.addEventListener('click', (e) => { if (e.target === player) player.close(); });
+    player.addEventListener('close', () => { player.querySelector('.player-body').innerHTML = ''; });
+    document.body.appendChild(player);
+  }
+  player.querySelector('b').textContent = m.name;
+  const body = player.querySelector('.player-body');
+  const yt = youtubeId(m.video);
+  let el;
+  if (yt) {
+    el = document.createElement('iframe');
+    el.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
+    el.allow = 'autoplay; encrypted-media; picture-in-picture';
+    el.allowFullscreen = true;
+  } else {
+    el = document.createElement('video');
+    el.src = m.video;
+    el.controls = el.autoplay = el.loop = el.muted = el.playsInline = true;
+  }
+  el.title = `${m.name}: how it works`;
+  body.replaceChildren(el);
+  player.showModal();
+}
+
 function card(m, me) {
   const need = levelOf(m.tier);
   const unlocked = need === 0 || (me.loggedIn && me.level >= need);
   const el = document.createElement('article');
   el.className = 'card' + (unlocked ? '' : ' locked');
+  const next = encodeURIComponent('/m/' + m.id + '/');
   const open = unlocked
-    ? `<a class="btn primary" href="/m/${m.id}/">Open</a>`
-    : me.loggedIn
-      ? `<a class="btn primary" href="/pricing/?next=${encodeURIComponent('/m/' + m.id + '/')}">Upgrade to ${tiers[m.tier].label}</a>`
-      : `<a class="btn primary" href="/pricing/?next=${encodeURIComponent('/m/' + m.id + '/')}">Get ${tiers[m.tier].label}</a>`;
+    ? `<a class="btn primary" href="/m/${m.id}/">Try it</a>`
+    : `<a class="btn primary" href="/pricing/?next=${next}">${me.loggedIn ? 'Upgrade to' : 'Get'} ${tiers[m.tier].label}</a>`;
+  const clip = m.video ? `<button class="btn watch" type="button">▶ Watch</button>` : '';
   const mw = m.makerworld ? `<a class="mw" href="${m.makerworld}" target="_blank" rel="noopener">Free version on MakerWorld ↗</a>` : '';
   el.innerHTML = `
-    <div class="head"><h3></h3><span class="pill ${m.tier}">${tiers[m.tier].label}</span></div>
+    <div class="head"><h3></h3><span class="pills">${m.new ? '<span class="pill new">New</span>' : ''}<span class="pill ${m.tier}">${tiers[m.tier].label}</span></span></div>
     <p></p>
-    <div class="foot">${open}${mw}</div>`;
+    <div class="foot">${clip}${open}${mw}</div>`;
   el.querySelector('h3').textContent = m.name;
   el.querySelector('p').textContent = m.tagline;
+  el.querySelector('.watch')?.addEventListener('click', () => watch(m));
   return el;
+}
+
+/** The "New" strip above the cards: every live modeler marked "new": true in modelers.json. */
+export function renderNew(me) {
+  const root = document.querySelector('[data-new]');
+  if (!root) return;
+  const fresh = modelers.filter((m) => m.new && m.status !== 'hidden');
+  root.hidden = !fresh.length;
+  if (!fresh.length) return;
+  root.innerHTML = `<div class="new-head"><span class="pill new">New</span><h2>Just added</h2></div><div class="new-row"></div>`;
+  const row = root.querySelector('.new-row');
+  for (const m of fresh) row.appendChild(card(m, me));
 }
 
 export function renderCards(me) {
@@ -145,5 +203,6 @@ export async function boot() {
   const me = await whoAmI();
   renderAccount(me);
   markPlans(me);
+  renderNew(me);
   renderCards(me);
 }
