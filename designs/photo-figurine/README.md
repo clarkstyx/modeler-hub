@@ -1,7 +1,9 @@
 # Let's Make Studio: Photo Figurine (version 1, Mini-doll style)
 
-A customer turns a photo into a front + back picture with one of our ChatGPT prompts
-(`prompts/`), uploads it, and gets back a 3D-printable figurine on a named base. Version 1 is the
+A customer picks a style on **`/figurine/`**, makes a FRONT and a BACK picture with our ChatGPT
+prompts (text in `/figurine.json`, rules in `prompts/README.md`), uploads both, and gets back a
+3D-printable figurine on a named base. Orders land in the order book (`/orders/`) with both pictures;
+for now each one is built by hand with this generator (semi-automatic), then emailed. Version 1 is the
 **Mini-doll** style, made from scratch in code (Blender Python). First figure: Claire.
 
 ![front](previews/claire_front.jpg) ![kit](previews/claire_kit_exploded.jpg)
@@ -71,7 +73,7 @@ Mini-doll, Chibi, 3D Cartoon**.
 1. Read a figure "spec" (JSON: colours, hair, outfit pattern, face, name) instead of fixed numbers.
 2. A Claude skill that reads the customer's front/back picture, fills the spec, builds, checks the
    renders against the picture, slices in Orca and returns the files.
-3. A hidden order page on the hub: pick a style, copy the prompt, upload the picture, choose
-   4-colour or snap kit (uses the existing order book).
-4. Chibi template (same engine, new proportions). Original and 3D Cartoon need sculpted detail that
-   this engine cannot make; plan is AI image-to-3D plus our colour split and print checks.
+3. ~~Order page~~ done: `/figurine/` (hidden: only the owner can send orders until
+   `figurine.json` says `"status": "live"`). Needs the D1 order database switched on (MANUAL.md).
+4. Chibi template (same engine, new proportions). Original and 3D Cartoon: AI image-to-3D (e.g. Meshy) from the two
+   pictures, then our colour split, name base and print checks (decided Dec 2026).

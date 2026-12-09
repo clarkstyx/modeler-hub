@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Your photo as a 3D-printed figure · Let's Make Studio</title>
+    <meta name="description" content="Pick a style, make two pictures with our ChatGPT prompts, upload them, and we turn them into a 3D-printable figure with your name on the base." />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/show.css" />
+    <link rel="stylesheet" href="/src/figurine.css" />
+  </head>
+  <body class="show figurine">
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/"><span class="dot"></span><span data-site-name>Let's Make Studio</span></a>
+        <nav><span class="pill new">Photo figurine</span></nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero show-hero">
+        <h1>Your photo as a 3D-printed figure</h1>
+        <p>Pick a style, make two pictures with ChatGPT, upload them, and we turn them into a figure with a name on the base.</p>
+        <p class="note" data-hidden-note hidden>Preview: this page is not public yet. Only you (the owner) can send orders.</p>
+        <p class="note warn" data-closed-note hidden>Photo figurines are coming soon.</p>
+      </section>
+
+      <form data-form novalidate>
+        <section class="step">
+          <h2><span class="num">1</span> Choose a style</h2>
+          <div class="styles" data-styles role="radiogroup" aria-label="Style"></div>
+        </section>
+
+        <section class="step" data-step-prompts hidden>
+          <h2><span class="num">2</span> Make your two pictures in ChatGPT</h2>
+          <ol class="howto">
+            <li>Open <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a> and attach a clear photo of the person (face easy to see, full body if you can).</li>
+            <li>Copy <b>prompt 1</b>, paste it, and save the picture as your <b>FRONT</b>.</li>
+            <li>In the same chat, copy <b>prompt 2</b>, paste it, and save that picture as your <b>BACK</b>.</li>
+          </ol>
+          <div class="prompt">
+            <div class="prompt-head"><b>Prompt 1 · front</b><button type="button" class="btn" data-copy="front">Copy</button></div>
+            <pre data-prompt-front></pre>
+          </div>
+          <div class="prompt">
+            <div class="prompt-head"><b>Prompt 2 · back</b><button type="button" class="btn" data-copy="back">Copy</button></div>
+            <pre data-prompt-back></pre>
+          </div>
+          <p class="muted small" data-tip></p>
+        </section>
+
+        <section class="step" data-step-upload hidden>
+          <h2><span class="num">3</span> Upload both pictures</h2>
+          <div class="uploads">
+            <label class="slot" data-slot="front">
+              <input type="file" accept="image/png,image/jpeg,image/webp" data-file="front" />
+              <img alt="" hidden />
+              <span class="slot-label"><b>FRONT</b><br />tap to choose</span>
+            </label>
+            <label class="slot" data-slot="back">
+              <input type="file" accept="image/png,image/jpeg,image/webp" data-file="back" />
+              <img alt="" hidden />
+              <span class="slot-label"><b>BACK</b><br />tap to choose</span>
+            </label>
+          </div>
+          <p class="muted small">Plain white background, whole figure in the picture, front and back of the same character.</p>
+        </section>
+
+        <section class="step" data-step-details hidden>
+          <h2><span class="num">4</span> Name and how you want it</h2>
+          <label class="row">
+            <span>Name on the base</span>
+            <input type="text" data-name maxlength="12" autocomplete="off" placeholder="CLAIRE" />
+          </label>
+          <div class="modes" data-modes role="radiogroup" aria-label="How you want it"></div>
+          <label class="row"><span>Your name</span><input type="text" data-customer autocomplete="name" /></label>
+          <label class="row"><span>Email or phone</span><input type="text" data-contact autocomplete="email" /></label>
+          <label class="row"><span>Anything else? <small class="muted">(optional)</small></span><textarea data-notes rows="3" maxlength="1000" placeholder="Favourite colours, glasses, a pet to add…"></textarea></label>
+          <p class="err" data-error role="alert" hidden></p>
+          <button type="submit" class="btn primary big" data-submit>Send my figure request</button>
+          <p class="muted small" data-after></p>
+        </section>
+      </form>
+
+      <section class="panel done" data-done hidden>
+        <h2>Thanks! Your request is in.</h2>
+        <p>Your order number is <b data-number></b>. Keep it for your records.</p>
+        <p class="muted" data-done-after></p>
+        <a class="btn" href="/figurine/">Make another one</a>
+      </section>
+    </main>
+
+    <script type="module" src="/src/figurine.js"></script>
+  </body>
+</html>

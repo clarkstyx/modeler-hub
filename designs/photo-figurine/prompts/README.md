@@ -1,15 +1,18 @@
 # ChatGPT prompts: turn a photo into a print-ready figure picture
 
+**The prompt text lives in `/figurine.json`** (the order page at `/figurine/` builds the copy-paste
+prompts from it). Edit it there; this page explains the rules behind it.
+
 The customer attaches a clear photo of the person (full body if possible, face visible), pastes the
 style's front prompt into ChatGPT, then the back prompt in the same chat, and uploads both pictures. Our skill builds the coloured
 3MF from that picture, so the picture has to follow a few rules. Every prompt asks for them.
 
-| Style | File | What it looks like | How we build it |
-|---|---|---|---|
-| Original | `original.md` | Friendly collectible figure close to the real person | AI image-to-3D + our colour split (see plan) |
-| Mini-doll | `mini-doll.md` | Slim toy mini-doll, C-hands, studded base | Our parametric generator (done: Claire) |
-| Chibi | `chibi.md` | Big round head, tiny body | Our parametric generator (next template) |
-| 3D Cartoon | `3d-cartoon.md` | Animated-movie look | AI image-to-3D + our colour split (see plan) |
+| Style | What it looks like | How we build it |
+|---|---|---|
+| Original | Friendly collectible figure close to the real person | AI image-to-3D (e.g. Meshy) + our colour split |
+| Mini-doll | Slim toy mini-doll, C-hands, studded base | Our parametric generator (done: Claire) |
+| Chibi | Big round head, tiny body | Our parametric generator (template still to build) |
+| 3D Cartoon | Animated-movie look | AI image-to-3D (e.g. Meshy) + our colour split |
 
 Customer-facing names avoid brand names (no "LEGO", no "Pixar"): we sell our own style, and
 trademarks in a listing title or prompt get Etsy listings taken down.

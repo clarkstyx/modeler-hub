@@ -47,6 +47,7 @@ export default defineConfig({
         workshop: resolve(__dirname, 'workshop/index.html'),
         sign: resolve(__dirname, 'show/sign/index.html'),
         orders: resolve(__dirname, 'orders/index.html'),
+        figurine: resolve(__dirname, 'figurine/index.html'),
       },
     },
   },
