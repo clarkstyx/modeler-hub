@@ -11,18 +11,27 @@ serves it at `/m/knot-bead/` (Free tier).
 
 - **Four knot looks**, all from one smooth surface formula so they print without supports:
   snake knot (a chain of oval links, each turned 90° from the one below and pinched at the joins),
-  coil wrap (one strand wrapped round, like a whipping), twisted rope (2 to 6 strands), round braid
-  (two crossing families of strands, woven look).
+  coil wrap (cord wrapped round and round; each wrap has a crisp lip that sits over the wrap below,
+  like the reference photo, and 1 to 3 cords wrapped together set how much the wraps lean), twisted
+  rope (2 to 6 strands), round braid (two crossing families of strands, woven look).
+- **One hole or two**: two holes side by side make an oval bead for a cord loop, one strand through
+  each hole (like the paracord tie knots on MakerWorld). Hole spacing sets the wall between them.
+- **Aglets with a locking clip**: a cap for the cord end (rounded tip, straight, or rings) and a
+  U-shaped barbed clip. The clip's U goes over the cord end, legs down both sides; cord and clip
+  push into the cap, U first. The socket is a keyhole: the cord hole plus a pointed slot each side
+  for the legs. Inner barbs bite the cord, outer barbs at the leg ends dig into the slot points if
+  pulled. Caps print open end down (a 45° cone tops the socket, so nothing bridges), clips flat.
 - **Size and bore**: height, diameter over the ridges, bore (5.5 mm for one strand of 550 cord,
-  8.5 mm for two), a chamfer at each end of the bore so the cord feeds in, and a fade that flattens
-  the ridges at the rims.
+  8.5 mm for two), a chamfer at each end of the bore so the cord feeds in, and rounded ends (the
+  ridges shrink to half depth over the last few millimetres, so the last wrap looks smaller).
 - **Batch**: how many beads; they are packed on plates that fit the bed, each bead its own object.
   One 3MF per plate (settings embedded so the file reopens here), STL, or every plate in a ZIP.
 - **Checks**: thinnest wall between bore and the pattern's valleys (two nozzle widths), overhang of
   the pattern (warns over 60°, refuses over 72°), watertight mesh.
 
-Presets: snake knot, coil wrap (like the reference photo), twisted rope, round braid, snake knot
-for a doubled cord.
+Presets: coil wrap (like the reference photo: 7 wraps, 28 mm), a short 4-wrap coil, a two-hole
+coil for a cord loop (19 × 12 × 22.5 mm), snake knot,
+twisted rope, round braid, snake knot for a doubled cord.
 
 ## Run
 

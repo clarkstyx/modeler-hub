@@ -6,6 +6,11 @@
 // `npm run preview`) there is no gate at all, so every modeler opens and the
 // login button is hidden. Same with `npm run pages:dev` and DEV_BYPASS=1.
 import manifest from '../modelers.json';
+import { isHidden, popularList, newList, groupList, countForLevel } from './catalog.js';
+
+// Pictures of each modeler's 3D preview, made by `npm run health` (src/thumbs/<id>.jpg).
+const thumbFiles = import.meta.glob('./thumbs/*.jpg', { eager: true, query: '?url', import: 'default' });
+const thumbs = Object.fromEntries(Object.entries(thumbFiles).map(([path, url]) => [path.split('/').pop().replace('.jpg', ''), url]));
 
 const { site, tiers, modelers } = manifest;
 const levelOf = (tier) => (tiers[tier] || tiers.free).level;
@@ -20,7 +25,7 @@ export function fillChrome() {
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
-const LOCAL_PREVIEW = { loggedIn: true, name: 'Local preview', level: 2, dev: true };
+const LOCAL_PREVIEW = { loggedIn: true, name: 'Local preview', level: 2, dev: true, owner: true };
 
 export async function whoAmI() {
   try {
@@ -95,50 +100,67 @@ export function watch(m) {
 
 function card(m, me) {
   const need = levelOf(m.tier);
-  const unlocked = need === 0 || (me.loggedIn && me.level >= need);
+  const unlocked = need === 0 || me.owner || (me.loggedIn && me.level >= need);
   const el = document.createElement('article');
-  el.className = 'card' + (unlocked ? '' : ' locked');
+  el.className = 'card' + (unlocked ? '' : ' locked') + (isHidden(m) ? ' not-public' : '');
   const next = encodeURIComponent('/m/' + m.id + '/');
+  const href = unlocked ? `/m/${m.id}/` : `/pricing/?next=${next}`;
   const open = unlocked
-    ? `<a class="btn primary" href="/m/${m.id}/">Try it</a>`
-    : `<a class="btn primary" href="/pricing/?next=${next}">${me.loggedIn ? 'Upgrade to' : 'Get'} ${tiers[m.tier].label}</a>`;
+    ? `<a class="btn primary" href="${href}">Try it</a>`
+    : `<a class="btn primary" href="${href}">${me.loggedIn ? 'Upgrade to' : 'Get'} ${tiers[m.tier].label}</a>`;
   const clip = m.video ? `<button class="btn watch" type="button">▶ Watch</button>` : '';
   const mw = m.makerworld ? `<a class="mw" href="${m.makerworld}" target="_blank" rel="noopener">Free version on MakerWorld ↗</a>` : '';
-  el.innerHTML = `
-    <div class="head"><h3></h3><span class="pills">${m.new ? '<span class="pill new">New</span>' : ''}<span class="pill ${m.tier}">${tiers[m.tier].label}</span></span></div>
+  const pills = [
+    isHidden(m) ? '<span class="pill off">Hidden</span>' : '',
+    m.new && !isHidden(m) ? '<span class="pill new">New</span>' : '',
+    `<span class="pill ${m.tier}">${tiers[m.tier].label}</span>`,
+  ].join('');
+  // The card picture: "picture" in modelers.json (your own photo, or false for none), else the
+  // automatic preview picture, else a plain tile with the category name.
+  const src = typeof m.picture === 'string' ? m.picture : m.picture === false ? '' : thumbs[m.id];
+  const picture = src
+    ? `<a class="thumb" href="${href}" tabindex="-1" aria-hidden="true"><img src="${src}" alt="" loading="lazy" width="640" height="400" /></a>`
+    : `<a class="thumb none" href="${href}" tabindex="-1" aria-hidden="true"><span></span></a>`;
+  el.innerHTML = `${picture}
+    <div class="head"><h3></h3><span class="pills">${pills}</span></div>
     <p></p>
     <div class="foot">${clip}${open}${mw}</div>`;
   el.querySelector('h3').textContent = m.name;
   el.querySelector('p').textContent = m.tagline;
+  const tile = el.querySelector('.thumb.none span');
+  if (tile) tile.textContent = levelOf(m.tier) === 2 ? 'Add your own picture' : m.category;
   el.querySelector('.watch')?.addEventListener('click', () => watch(m));
   return el;
 }
 
-/** The "New" strip above the cards: every live modeler marked "new": true in modelers.json. */
-export function renderNew(me) {
-  const root = document.querySelector('[data-new]');
+/** A sideways row of cards with a heading: "Most popular" and "Just added". */
+function strip(selector, pill, title, list, me) {
+  const root = document.querySelector(selector);
   if (!root) return;
-  const fresh = modelers.filter((m) => m.new && m.status !== 'hidden');
-  root.hidden = !fresh.length;
-  if (!fresh.length) return;
-  root.innerHTML = `<div class="new-head"><span class="pill new">New</span><h2>Just added</h2></div><div class="new-row"></div>`;
+  root.hidden = !list.length;
+  if (!list.length) return;
+  root.innerHTML = `<div class="new-head">${pill}<h2></h2></div><div class="new-row"></div>`;
+  root.querySelector('h2').textContent = title;
   const row = root.querySelector('.new-row');
-  for (const m of fresh) row.appendChild(card(m, me));
+  for (const m of list) row.appendChild(card(m, me));
 }
+
+/** "Most popular": modelers with a "popular" rank in modelers.json, 1 first. */
+export const renderPopular = (me) => strip('[data-popular]', '<span class="pill hot">★</span>', 'Most popular', popularList(modelers), me);
+/** "Just added": every public modeler marked "new": true in modelers.json. */
+export const renderNew = (me) => strip('[data-new]', '<span class="pill new">New</span>', 'Just added', newList(modelers), me);
 
 export function renderCards(me) {
   const root = document.querySelector('[data-cards]');
   if (!root) return;
   root.innerHTML = '';
-  const live = modelers.filter((m) => m.status !== 'hidden');
-  const cats = [...new Set(live.map((m) => m.category))];
-  for (const cat of cats) {
+  for (const g of groupList(modelers, me)) {
     const sec = document.createElement('section');
-    sec.className = 'group';
+    sec.className = 'group' + (g.hidden ? ' not-public' : '');
     sec.innerHTML = `<h2></h2><div class="grid"></div>`;
-    sec.querySelector('h2').textContent = cat;
+    sec.querySelector('h2').textContent = g.title;
     const grid = sec.querySelector('.grid');
-    for (const m of live.filter((x) => x.category === cat)) grid.appendChild(card(m, me));
+    for (const m of g.items) grid.appendChild(card(m, me));
     root.appendChild(sec);
   }
 }
@@ -152,7 +174,7 @@ export function renderTiers() {
   const root = document.querySelector('[data-tiers]');
   if (!root) return;
   const next = new URLSearchParams(location.search).get('next');
-  const count = (tier) => modelers.filter((m) => m.status !== 'hidden' && levelOf(m.tier) <= levelOf(tier)).length;
+  const count = (tier) => countForLevel(modelers, levelOf, levelOf(tier));
   root.innerHTML = '';
   for (const [id, t] of Object.entries(tiers)) {
     const paid = t.level > 0;
@@ -203,6 +225,7 @@ export async function boot() {
   const me = await whoAmI();
   renderAccount(me);
   markPlans(me);
+  renderPopular(me);
   renderNew(me);
   renderCards(me);
 }

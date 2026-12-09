@@ -26,7 +26,7 @@ OrcaSlicer or FlashStudio, and no fit has been verified by a physical print yet.
 ```bash
 npm install
 npm run dev          # http://localhost:5191
-npm test             # 33 geometry, mechanism, export and image tests (≈2 min)
+npm test             # 36 geometry, mechanism, export and image tests (≈2 min)
 npm run validate     # writes out/glowsphere-v1.zip, glowheart-v1.zip, glowoval-v1.zip
 python3 scripts/check_exports.py out/glowsphere-v1 out/glowheart-v1 out/glowoval-v1   # independent check (pip install trimesh lib3mf)
 npm run build        # static site in dist/

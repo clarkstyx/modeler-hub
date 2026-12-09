@@ -56,7 +56,7 @@ npm run build    # production build into dist/
 
 ## Fonts
 
-Poppins, Lato, Barlow, Kanit, Titillium Web and Rajdhani are loaded from the [google/fonts](https://github.com/google/fonts) repository via jsDelivr under their open licences; Helvetiker is three.js' built-in face.
+Poppins, Lato, Barlow, Kanit, Titillium Web and Rajdhani are the original [google/fonts](https://github.com/google/fonts) files (via the pinned `@expo-google-fonts/*` packages, open licences included) and are bundled with the app in `src/fonts.js`, so text works offline; Helvetiker is three.js' built-in face.
 
 ## Credits
 

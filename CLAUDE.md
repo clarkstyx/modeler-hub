@@ -42,6 +42,12 @@ changes small, and verify in the browser.
 - Tiers are `free` < `maker` < `seller` (levels 0/1/2). Gate by level, never by tier name. A tier's
   `price` and `perks` in `modelers.json` draw the plan cards; the charged amount is the Stripe price
   (`STRIPE_PRICE_<TIER>`), so keep them the same.
+- `"status": "hidden"` means not public: the gate answers "No such modeler" and the card shows only to
+  the owner (`OWNER_EMAILS`, or local dev). New and unprinted modelers start hidden (MANUAL.md Part 6c).
+  The rules are in `functions/_lib/access.js` and `src/catalog.js`, both tested by `npm test`.
+- `"popular": N` ranks a modeler in the home page's "Most popular" row.
+- `npm run health` opens every built modeler in a headless browser, writes `docs/MODELER_STATUS.md`
+  and refreshes the card pictures in `src/thumbs/<id>.jpg`. Run it after `npm run pull`.
 - A modeler's optional `"new": true` puts it in the home page's "Just added" strip; optional `"video"`
   (YouTube link or `/media/<id>.mp4` in `public/media/`) adds a Watch button (MANUAL.md Part 6b).
 - Never commit secrets. Local secrets go in `.dev.vars`; production ones in the Cloudflare dashboard.

@@ -253,6 +253,31 @@ finished print. Then either
 
 The card then shows a "▶ Watch" button next to "Try it". Modelers without a clip show only "Try it".
 
+## Part 6c. Choosing what the public sees
+
+Every modeler in `modelers.json` has a `"status"`:
+
+- `"live"`: on the site for everyone (free ones open, paid ones ask for a plan).
+- `"hidden"`: not public. Its card does not show, and its address says "No such modeler".
+  **You** still see hidden modelers, in a dashed group at the bottom of the home page called
+  "Not public yet", once you are logged in with an email listed in `OWNER_EMAILS` (Cloudflare →
+  your Pages project → Settings → Variables). Log in with "Email me a link"; you do not need to
+  pay for a plan. On your own computer (`npm run dev`) you always see them.
+
+So the routine for a new or unfinished modeler is: add it as `hidden`, try it on the real site,
+print it, then change the one word to `live`.
+
+**Most popular row:** give a modeler `"popular": 1` (then 2, 3, …) to put it in the "Most popular"
+row at the top of the home page, in that order. Use your real numbers (Etsy sales, MakerWorld
+downloads) and keep it to about five.
+
+**Health check:** `npm run health` opens every built modeler in a hidden browser and tells you which
+ones are broken (will not open, crash, missing files, empty preview). It writes the result to
+`docs/MODELER_STATUS.md` and saves a picture of each preview in `src/thumbs/`, which the home page
+shows on the cards. Run it after `npm run pull`, and before switching a modeler to `live`.
+For a real photo instead, save it as `public/media/<id>.jpg` (about 640×400) and add
+`"picture": "/media/<id>.jpg",` to that modeler. `"picture": false` shows a plain tile instead.
+
 ## Part 7. Troubleshooting
 
 | Symptom | Likely cause | Fix |

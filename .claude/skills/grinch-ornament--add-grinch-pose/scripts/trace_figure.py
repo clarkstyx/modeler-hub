@@ -27,9 +27,9 @@ import cv2
 import numpy as np
 
 SOLID_PX = 19        # black narrower than this is a line, wider is a solid shape (eyes, nose)
-EDGE_PX = 25         # solid black this close to the background is the ornament's outline, not a detail
+EDGE_PX = 28         # solid black this close to the background is the ornament's outline, not a detail
 MIN_SOLID_PX = 400   # smaller solid blobs are specks of the picture
-LINE_PX = 31         # black narrower than this inside a colour is its line-work (the colour heals across it)
+LINE_PX = 35         # black narrower than this inside a colour is its line-work (the colour heals across it)
 SEP_PX = 14          # black this close to another colour or the background is an outline between them
 THICKEN_PX = 3       # raised line-work is widened by this on each side so it prints (≥ 0.8 mm)
 MIN_MARK_PX = 60     # smaller marks are specks: healed over, not raised
@@ -56,7 +56,7 @@ def solid_black(C, background, crop_y):
     if crop_y is not None:
         black[crop_y:, :] = 0
     thick = cv2.morphologyEx(black, cv2.MORPH_OPEN, ellipse(SOLID_PX))
-    near_edge = cv2.dilate(background.astype(np.uint8), ellipse(EDGE_PX)).astype(bool)
+    near_edge = cv2.dilate(background.astype(np.uint8), ellipse(2 * EDGE_PX + 1)).astype(bool)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(thick, 8)
     out = []
     for i in range(1, n):
@@ -73,27 +73,6 @@ def solid_black(C, background, crop_y):
             continue
         out.append((region, colour))
     return out
-
-
-def line_work(C, colour, background, crop_y):
-    """Black marks inside `colour`: black within its healed region, clear of every other colour and the background."""
-    mask = C[colour].astype(np.uint8)
-    territory = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, ellipse(LINE_PX)).astype(bool) | C[colour]
-    others = background.copy()
-    for col in ('green', 'white', 'red'):
-        if col != colour:
-            others |= C[col]
-    near_other = cv2.dilate(others.astype(np.uint8), ellipse(2 * SEP_PX + 1)).astype(bool)
-    black = C['black'].copy()
-    if crop_y is not None:
-        black[crop_y:, :] = False
-    marks = (black & territory & ~near_other).astype(np.uint8)
-    n, lab, stats, _ = cv2.connectedComponentsWithStats(marks, 8)
-    raised = np.zeros_like(marks, dtype=bool)
-    for i in range(1, n):
-        if stats[i][4] >= MIN_MARK_PX:
-            raised |= lab == i
-    return marks.astype(bool), raised, near_other
 
 
 def load(path, crop_y=None):
@@ -117,24 +96,113 @@ def load(path, crop_y=None):
             m[crop_y:, :] = False
     figure = C['red'] | C['green']
     top = int(np.where(figure.any(axis=1))[0].min())
-    C['white'][:top, :] = False      # white above the figure is the hanger ring's hole, not a piece
-    # Black inside a colour is its line-work: the colour is made whole and the marks are printed on it,
-    # thin lines widened so they print. Solid shapes near another colour (pupils in an eye) go with the
-    # colour that surrounds them most.
-    fills, details = {}, {}
-    for colour in ('green', 'white', 'red'):
-        marks, raised, near_other = line_work(C, colour, background, crop_y)
-        thick = cv2.dilate(raised.astype(np.uint8), ellipse(2 * THICKEN_PX + 1)).astype(bool)
-        fills[colour] = marks | thick
-        details[colour] = thick & ~cv2.dilate(near_other.astype(np.uint8), ellipse(1)).astype(bool)
-    for region, colour in solid_black(C, background, crop_y):
-        fills[colour] |= region
-        details[colour] |= region
+    # Small white components starting well above the figure are the hanger ring's hole; drop enclosed background specks (< 1450 px).
+    nw0, wlab0, wstats0, _ = cv2.connectedComponentsWithStats(C['white'].astype(np.uint8), 8)
+    small_white = np.zeros_like(figure)
+    for i in range(1, nw0):
+        area = wstats0[i][4]
+        if area < 1450 or (wstats0[i][1] < top - 15 and area < 4000):
+            C['white'][wlab0 == i] = False
+        elif area < 5500:
+            small_white |= wlab0 == i
+    # Widen small interior white features (eye sclerae, tooth, bauble highlight, small thought bubble) by 2px into their black outline
+    # and keep green/red 16px clear of them so they survive the 1.0 mm PART_GAP + 0.8 mm minFeature in 3D.
+    if small_white.any():
+        grown_sw = cv2.dilate(small_white.astype(np.uint8), ellipse(5)).astype(bool) & (C['white'] | C['black'])
+        C['white'] |= grown_sw
+        small_white = grown_sw
+
+    black = C['black'].copy() & ~small_white
+    if crop_y is not None:
+        black[crop_y:, :] = False
+    outer_bg = cv2.dilate(background.astype(np.uint8), ellipse(2 * EDGE_PX + 1)).astype(bool)
+    fills = {c: np.zeros_like(figure) for c in ('green', 'white', 'red')}
+    details = {c: np.zeros_like(figure) for c in ('green', 'white', 'red')}
+
+    # 1. WHITE details: only inside small interior white components (eyes, bauble cap).
+    nw, wlab, wstats, _ = cv2.connectedComponentsWithStats(C['white'].astype(np.uint8), 8)
+    near_gr = cv2.dilate((C['green'] | C['red']).astype(np.uint8), ellipse(9)).astype(bool)
+    for i in range(1, nw):
+        if wstats[i][4] < 1450 or wstats[i][4] > 5500:
+            continue
+        comp = wlab == i
+        if (comp & outer_bg).any():
+            continue
+        closed = cv2.morphologyEx(comp.astype(np.uint8), cv2.MORPH_CLOSE, ellipse(27)).astype(bool)
+        inv = ~(comp | background)
+        nh, hlab, hstats, _ = cv2.connectedComponentsWithStats(inv.astype(np.uint8), 8)
+        holes = np.zeros_like(comp)
+        for hi in range(1, nh):
+            if hstats[hi][0] > 0 and hstats[hi][1] > 0 and hstats[hi][4] < 1500:
+                hmask = hlab == hi
+                if not (hmask & (C['green'] | C['red'])).any():
+                    holes |= hmask
+        w_marks = black & ((closed & ~near_gr) | holes)
+        if w_marks.sum() >= 35:
+            thick = cv2.dilate(w_marks.astype(np.uint8), ellipse(9)).astype(bool) & (closed | holes)
+            fills['white'] |= w_marks | thick
+            details['white'] |= thick
+
+    # 2. GREEN details: close green, keep clear of outer border, red/white, and a 16px moat around small white eye sclerae/teeth.
+    near_rw = cv2.dilate((C['red'] | C['white']).astype(np.uint8), ellipse(25)).astype(bool) | cv2.dilate(small_white.astype(np.uint8), ellipse(33)).astype(bool)
+    green_face = cv2.morphologyEx(C['green'].astype(np.uint8), cv2.MORPH_CLOSE, ellipse(LINE_PX)).astype(bool)
+    for region, col in solid_black({**C, 'black': black}, background, crop_y):
+        if col == 'green' and not (region & outer_bg).any():
+            green_face |= region
+    g_marks = black & green_face & ~outer_bg & ~near_rw & ~fills['white']
+    nm, mlab, mstats, _ = cv2.connectedComponentsWithStats(g_marks.astype(np.uint8), 8)
+    clean_g = np.zeros_like(figure)
+    for mi in range(1, nm):
+        if mstats[mi][4] >= MIN_MARK_PX:
+            clean_g |= mlab == mi
+    # Protect small enclosed green eye sclerae (area 80..2500 px) so thickening doesn't choke eye openings.
+    ng, glab, gstats, _ = cv2.connectedComponentsWithStats(C['green'].astype(np.uint8), 8)
+    eye_sclera = np.zeros_like(figure)
+    for gi in range(1, ng):
+        if 80 <= gstats[gi][4] <= 2500:
+            eye_sclera |= glab == gi
+    protected_sclera = cv2.erode(eye_sclera.astype(np.uint8), ellipse(3)).astype(bool)
+    sw_moat = cv2.dilate(small_white.astype(np.uint8), ellipse(31)).astype(bool)
+    thick_g = (cv2.dilate(clean_g.astype(np.uint8), ellipse(2 * THICKEN_PX + 1)).astype(bool) & ~protected_sclera) | clean_g
+    thick_g &= ~cv2.dilate((C['red'] | C['white']).astype(np.uint8), ellipse(5)).astype(bool) & ~outer_bg & ~sw_moat
+    fills['green'] |= (clean_g | thick_g) & ~sw_moat
+    details['green'] |= thick_g
+
+    # 3. RED details: per-component closing for suit/hat folds and enclosed bow holes.
+    nr, rlab, rstats, _ = cv2.connectedComponentsWithStats(C['red'].astype(np.uint8), 8)
+    other_r = outer_bg | cv2.dilate((C['green'] | C['white']).astype(np.uint8), ellipse(2 * SEP_PX + 1)).astype(bool) | sw_moat
+    for i in range(1, nr):
+        if rstats[i][4] < 800:
+            continue
+        comp = rlab == i
+        inv = ~comp
+        nh, hlab, hstats, _ = cv2.connectedComponentsWithStats(inv.astype(np.uint8), 8)
+        enclosed = np.zeros_like(comp)
+        for hi in range(1, nh):
+            if hstats[hi][0] == 0 or hstats[hi][1] == 0 or hstats[hi][0] + hstats[hi][2] >= im.shape[1] or hstats[hi][1] + hstats[hi][3] >= im.shape[0]:
+                continue
+            if hstats[hi][4] < 4000:
+                hmask = hlab == hi
+                if not (hmask & (C['green'] | C['white'])).any():
+                    enclosed |= hmask & black
+        closed = cv2.morphologyEx(comp.astype(np.uint8), cv2.MORPH_CLOSE, ellipse(25)).astype(bool)
+        grooves = black & closed & ~other_r
+        r_marks = enclosed | grooves
+        nm, mlab, mstats, _ = cv2.connectedComponentsWithStats(r_marks.astype(np.uint8), 8)
+        clean_marks = np.zeros_like(comp)
+        for mi in range(1, nm):
+            if mstats[mi][4] >= 80:
+                clean_marks |= mlab == mi
+        thickened = cv2.dilate(clean_marks.astype(np.uint8), ellipse(2 * THICKEN_PX + 1)).astype(bool) & ~other_r
+        fills['red'] |= clean_marks | thickened
+        details['red'] |= thickened
+
     for colour in ('green', 'white', 'red'):
         C[colour] |= fills[colour]
+        C[f'black_on_{colour}'] = details[colour]
+    C['green'] &= ~sw_moat
+    C['red'] &= ~sw_moat
     del C['black']
-    for colour, m in details.items():
-        C[f'black_on_{colour}'] = m
     allc = C['red'] | C['green'] | C['white']
     ys, xs = np.where(allc)
     return C, dict(x0=int(xs.min()), x1=int(xs.max()), y0=int(ys.min()), y1=int(ys.max()))

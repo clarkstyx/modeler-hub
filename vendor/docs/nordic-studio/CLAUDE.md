@@ -32,6 +32,7 @@ prints flat, back on the bed, no supports, never flipped. Pins are 3 mm; sockets
 - **Centerpiece:** a function in `centerpieces.ts` returning a `Silhouette` in units of its height,
   base at y = 0, hanging point `top` on x = 0. Add it to `MAKERS` and `CENTER_LABELS`.
 - **Frame shape:** a branch in `outlineRing()`; everything else follows the outline.
+- **Frame style:** `twigs.ts` replaces the solid band with woven strands. In separate mode `design.ts` adds a solid boss under every socket, because a twig frame has gaps.
 - **Preset:** `src/core/presets.ts`. The test suite requires every preset to build with no errors
   and no warnings in all three modes.
 
