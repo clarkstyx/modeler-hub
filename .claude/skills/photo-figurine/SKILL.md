@@ -11,7 +11,8 @@ One skill for every style. Two paths:
 |---|---|---|
 | Mini-doll | **Shape engine**: `designs/photo-figurine/build_figurine.py` + a figure spec | ready |
 | Chibi | Shape engine, `"style": "chibi"` (big round head, arms behind the back, two-tone base) | ready (4-colour file; no snap kit yet) |
-| Original, 3D Cartoon | **AI image-to-3D** (Meshy) + our colour split, name base, checks | not built yet: see `references/image-to-3d.md` |
+| 3D Cartoon | Shape engine, `"style": "3d-cartoon"` (toy version: slim body, bigger head, big eyes, hands behind the back) | first version (4-colour file; no snap kit). For a closer movie look, use the image-to-3D path |
+| Original | **AI image-to-3D** (Meshy) + our colour split, name base, checks | not built yet: see `references/image-to-3d.md` |
 
 Clark is a beginner programmer: explain in plain words, show pictures, keep replies short.
 
@@ -41,7 +42,7 @@ Field guide: `references/spec.md`.
 - **At most 4 colours.** Decide the merges yourself (the generator's automatic merge is only a
   fallback): keep skin and hair true; let base, name, shoes and small accents reuse another colour.
   A pattern must not share the colour it sits on, or it disappears (the build report warns).
-- Style: `mini-doll` or `chibi` (from the order). Chibi has no snap kit yet: if the order says kit, tell Clark.
+- Style: `mini-doll`, `chibi` or `3d-cartoon` (from the order). Chibi has no snap kit yet: if the order says kit, tell Clark.
 - Hair: `length` short | shoulder | long, `part` left | right (as seen from the front), `headband`.
   Top: `vest` true/false, `pattern` argyle | stripes | none.
 - Things the engine cannot do yet (skirts, hats, glasses, ponytails, pets): build the closest

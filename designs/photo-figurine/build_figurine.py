@@ -111,7 +111,7 @@ SPEC = DEFAULT_SPEC
 if _spec_path:
     with open(_spec_path, encoding="utf-8") as _f:
         SPEC = _merge(DEFAULT_SPEC, json.load(_f))
-STYLES = ("mini-doll", "chibi")      # body templates this engine can build
+STYLES = ("mini-doll", "chibi", "3d-cartoon")      # body templates this engine can build
 if SPEC["style"] not in STYLES:
     raise SystemExit(f"Style '{SPEC['style']}' has no template in this generator "
                      f"(available: {', '.join(STYLES)}). Original / 3D Cartoon use the image-to-3D path.")
@@ -200,7 +200,7 @@ def plan_slots(colors, max_colors):
 # Region colours come from the spec; plan_slots() turns them into at most 4 filaments.
 _used_regions = dict(SPEC["colors"])
 _used_regions.setdefault("basetop", _used_regions.get("base", "#2E1A10"))
-if SPEC["style"] != "chibi":            # only the chibi base has a top disc
+if SPEC["style"] == "mini-doll":        # the studded mini-doll base has no top disc
     _used_regions.pop("basetop", None)
 if not SPEC["hair"].get("headband", True):
     _used_regions.pop("headband", None)
@@ -419,6 +419,7 @@ RES_HAIR = 224
 RES_SWEEP = 28
 
 HAND_STYLE = "c"          # "c" = C-shaped toy hands, "ball" = round hands (chibi, behind the back)
+HAND_BALL_R = (2.7, 2.4, 2.5)
 LASH_SCALE = 1.0
 BASE_TOP_DISC = False     # lighter disc on top of the base (chibi)
 KIT_SUPPORTED = True      # the snap kit's joint positions are tuned for the mini-doll body
@@ -518,6 +519,102 @@ if SPEC["style"] == "chibi":
         HAIRLINE = [(-x, z) for x, z in reversed(HAIRLINE)]
     NECK_CUT_Z = 63.0
     BAND_CENTER = (0.0, 0.0, 80.0)
+
+elif SPEC["style"] == "3d-cartoon":
+    # Animated-movie look as a toy: slim 7-year-old body, head ~1/4 of the figure, big
+    # expressive eyes, long straight hair, hands held behind the back, plain two-tone base.
+    STUD_COUNT = 0
+    BASE_TOP_DISC = True
+    KIT_SUPPORTED = False
+    LEG_X = 4.5
+    FOOT_KEYS = [
+        (BASE_H - FOOT_EMBED, 0, -1.3, 3.4, 4.9, 2.3),
+        (BASE_H + 0.1, 0, -1.3, 3.8, 5.3, 2.3),
+        (BASE_H + 2.0, 0, -1.3, 3.8, 5.3, 2.3),
+        (BASE_H + 3.6, 0, -1.0, 3.5, 4.6, 2.3),
+        (BASE_H + 5.2, 0, -0.4, 3.2, 4.0, 2.3),
+        (BASE_H + 7.4, 0, 0.0, 3.0, 3.5, 2.3),
+    ]
+    LEG_KEYS = [
+        (15.4, 0, 0.2, 3.60, 4.00, 2.2),
+        (15.9, 0, 0.2, 4.00, 4.40, 2.2),
+        (19.0, 0, 0.2, 4.00, 4.40, 2.2),
+        (19.6, 0, 0.2, 3.80, 4.20, 2.2),
+        (20.2, 0, 0.2, 3.45, 3.90, 2.2),
+        (27.0, 0, 0.2, 3.55, 4.00, 2.2),
+        (34.0, 0, 0.1, 3.80, 4.25, 2.2),
+        (41.0, 0, 0.2, 4.00, 4.50, 2.2),
+        (47.0, 0, 0.2, 4.30, 4.90, 2.2),
+        (51.5, 0, 0.2, 4.00, 4.60, 2.2),
+    ]
+    HIP_KEYS = [
+        (45.5, 0, 0.3, 7.9, 4.4, 2.4),
+        (48.5, 0, 0.3, 8.4, 4.8, 2.4),
+        (51.5, 0, 0.3, 8.2, 4.8, 2.4),
+    ]
+    TORSO_KEYS = [
+        (50.0, 0, 0.3, 9.0, 6.4, 2.3),
+        (53.0, 0, 0.3, 8.7, 6.2, 2.3),
+        (57.0, 0, 0.3, 8.4, 6.1, 2.3),
+        (63.0, 0, 0.3, 9.0, 6.4, 2.3),
+        (68.5, 0, 0.3, 9.8, 6.5, 2.3),
+        (72.0, 0, 0.3, 10.3, 6.2, 2.3),
+    ]
+    TORSO_TOP_DOME = 3.0
+    VEST_Z = (52.6, 74.5)
+    HEM_Z = (50.0, 53.0)
+    VNECK_HALF_W, VNECK_TOP_Z, VNECK_APEX_Z = 4.8, 76.5, 66.0
+    DIAMOND_W, DIAMOND_H, DIAMOND_ROWS = 4.8, 6.0, 3
+    DIAMOND_BACK_MAX_Z = 66.0
+    ARM_KEYS = [                     # shoulder -> down the side -> bend -> behind the back
+        (9.6, 0.5, 71.0, 2.9, 2.9),
+        (11.6, 1.0, 64.5, 2.7, 2.7),
+        (11.2, 2.6, 58.5, 2.6, 2.6),
+        (8.2, 6.4, 54.8, 2.5, 2.5),
+        (4.6, 8.0, 53.8, 2.4, 2.4),
+    ]
+    HAND_STYLE = "ball"
+    HAND_CENTER = (2.5, 8.5, 53.4)
+    HAND_BALL_R = (2.3, 2.1, 2.2)
+    NECK_R, NECK_Z = 3.4, (73.0, 79.5)
+    HEAD_KEYS = [                    # round face with soft cheeks, gentle chin
+        (81.0, 0, -0.6, 8.6, 7.8, 2.0),
+        (84.0, 0, -0.4, 10.8, 9.4, 2.0),
+        (88.0, 0, -0.1, 11.9, 10.2, 2.0),
+        (93.5, 0, 0.0, 12.1, 10.4, 2.0),
+        (98.0, 0, 0.0, 11.5, 10.1, 2.0),
+    ]
+    HEAD_BOTTOM_DOME, HEAD_TOP_DOME = 3.2, 7.4
+    NOSE = ((0.0, -9.95, 85.8), (0.95, 0.75, 0.9))
+    EARS = ((11.8, 0.5, 88.0), (1.3, 2.0, 2.6))
+    EYE_X, EYE_Z, EYE_RX, EYE_RZ = 4.6, 89.4, 2.3, 2.7        # big expressive eyes
+    HIGHLIGHT_D, HIGHLIGHT_OFF = 1.3, (0.55, 0.8)
+    LASH_SCALE = EYE_RX / 1.6
+    BROW_PTS = [(2.5, 93.8), (4.8, 94.3), (7.1, 93.5)]       # soft arch, inner end not lower
+    MOUTH_CENTER, MOUTH_R, MOUTH_ANGLES = (0.0, 85.6), 3.3, (246.0, 294.0)
+    HAIR_KEYS = [
+        (62.0, 0, 1.6, 10.4, 7.2, 2.2),
+        (65.5, 0, 1.6, 13.2, 9.4, 2.2),
+        (72.0, 0, 1.2, 14.4, 10.6, 2.2),
+        (80.0, 0, 0.8, 14.6, 11.6, 2.2),
+        (88.0, 0, 0.5, 14.4, 12.2, 2.2),
+        (95.0, 0, 0.3, 14.0, 12.4, 2.2),
+        (98.0, 0, 0.2, 13.6, 12.2, 2.2),
+    ]
+    if SPEC["hair"].get("length") == "short":
+        HAIR_KEYS = [(80.5, 0, 0.6, 12.2, 10.0, 2.25)] + HAIR_KEYS[4:]
+    HAIR_TOP_DOME = 8.0
+    HAIR_WAVES, HAIR_WAVE_DEPTH, HAIR_WAVE_TOP = 26, 0.45, 92.0
+    FACE_HALF_W = 10.4               # wide face opening: cheeks show, hair frames the sides
+    FACE_OPEN_BOTTOM = 64.0
+    HAIRLINE = [
+        (10.4, 89.0), (10.0, 93.5), (8.4, 97.2), (5.6, 99.6), (2.0, 100.8),
+        (-1.4, 101.0), (-5.0, 100.2), (-8.0, 97.8), (-9.9, 94.0), (-10.4, 89.5),
+    ]
+    if SPEC["hair"].get("part") == "right":
+        HAIRLINE = [(-x, z) for x, z in reversed(HAIRLINE)]
+    NECK_CUT_Z = 80.5
+    BAND_CENTER = (0.0, 0.0, 91.0)
 
 # Boolean solver (MANIFOLD is robust and fast; Blender >= 4.5)
 _solver_items = [e.identifier for e in bpy.types.BooleanModifier.bl_rna.properties["solver"].enum_items]
@@ -730,11 +827,24 @@ def clean_mesh(ob, min_vol=1e-3):
         for f in bad:
             es = sorted(f.edges, key=lambda e: e.calc_length())
             bm2.edges.index_update()
-            for mode, e in (("collapse", es[0]), ("flip", es[-1])):
+            modes = [("collapse", es[0]), ("flip", es[-1])]
+            if es[-1].calc_length() < 1e-3:          # a speck: merge all its corners into one
+                modes.insert(0, ("merge", es[0]))
+            bm2.faces.index_update()
+            for mode, e in modes:
                 trial = bm2.copy()
                 trial.edges.ensure_lookup_table()
+                trial.faces.ensure_lookup_table()
                 te = trial.edges[e.index]
-                if mode == "collapse":
+                if mode == "merge":
+                    tf = trial.faces[f.index]
+                    vs = list(tf.verts)
+                    centre = sum((v.co for v in vs), Vector()) / len(vs)
+                    bmesh.ops.pointmerge(trial, verts=vs, merge_co=centre)
+                    if not watertight(trial):
+                        trial.verts.index_update()
+                        drop_duplicate_pairs(trial)
+                elif mode == "collapse":
                     if te.calc_length() > 1e-3:
                         trial.free()
                         continue
@@ -1391,7 +1501,7 @@ def hand_parts(sign):
 def build_hands():
     if HAND_STYLE == "ball":          # round hands resting behind the back
         cx, cy, cz = HAND_CENTER
-        return concat("L_hands", [ellipsoid_obj(f"hand{sx}", (sx * cx, cy, cz), (2.7, 2.4, 2.5)) for sx in (1, -1)])
+        return concat("L_hands", [ellipsoid_obj(f"hand{sx}", (sx * cx, cy, cz), HAND_BALL_R) for sx in (1, -1)])
     return concat("L_hands", [hand_parts(1), hand_parts(-1)])
 
 

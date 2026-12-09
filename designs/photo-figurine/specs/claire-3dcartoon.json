@@ -1,0 +1,13 @@
+{
+  "style": "3d-cartoon",
+  "name": "Claire",
+  "colors": {
+    "hair": "#2E211C", "eyes": "#2E211C", "vest": "#2E211C", "base": "#2E211C",
+    "skin": "#E8B898", "shoes": "#E8B898", "text": "#E8B898", "basetop": "#E8B898",
+    "shirt": "#F3EEE4", "sleeves": "#F3EEE4", "pattern": "#F3EEE4", "highlight": "#F3EEE4",
+    "pants": "#4A6E9A", "headband": "#4A6E9A"
+  },
+  "hair": {"length": "long", "part": "left", "headband": true},
+  "top": {"vest": true, "pattern": "argyle"},
+  "maxColors": 4
+}
