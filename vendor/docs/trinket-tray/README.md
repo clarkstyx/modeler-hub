@@ -35,7 +35,7 @@ Then adjust the parameters on the left and download from the right.
 | `npm run dev`                                           | Development server (frontend + geometry worker; there is no separate backend)                           |
 | `npm run build`                                         | Typecheck, then production build into `dist/`                                                           |
 | `npm run preview`                                       | Serve the production build                                                                              |
-| `npm test`                                              | Unit and integration tests (Vitest, 75 tests)                                                           |
+| `npm test`                                              | Unit and integration tests (Vitest, 134 tests)                                                          |
 | `npm run lint` / `npm run typecheck` / `npm run format` | ESLint / `tsc` / Prettier                                                                               |
 | `npm run check`                                         | Lint + typecheck + tests + build                                                                        |
 | `npm run fixtures`                                      | Regenerate the license-free test artwork in `examples/assets/` and `public/`                            |
@@ -50,7 +50,7 @@ Then adjust the parameters on the left and download from the right.
    - _Photo_ posterises to 4 colors by default.
    - Set max colors (2–8) and choose whether to remove a solid background.
 2. **Colors:** the detected palette with HEX values. You can recolor, merge A into B, remove (make transparent), reorder or reset.
-3. **Shape:** artwork silhouette, circle, rounded rectangle, oval, hexagon or octagon.
+3. **Shape:** artwork silhouette, circle, rounded rectangle, oval, hexagon, octagon, heart or cloud.
 4. **Size:** max dimension (50–230 mm), artwork margin and artwork scale.
 5. **Floor / wall & rim / text / background pattern / underside & printing / colors / printability:** these sections start collapsed so the first view stays simple. See [Coasters](#coasters) for what each one does.
 6. **Preview:**
@@ -73,7 +73,22 @@ Then adjust the parameters on the left and download from the right.
 | Max colors               | 4                                       |
 | Art mode / shape         | flush inlay / artwork silhouette        |
 
-There are also **Small Tray** (120 mm) and **Large Tray** (210 mm, thicker wall and backing) presets.
+There are also **Small Tray** (120 mm) and **Large Tray** (210 mm, thicker wall and backing) presets, plus:
+
+| Preset                       | What it makes                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Heart Ring Dish (100 mm)** | A heart, 12 mm deep, accent rim. Add a picture, or type a name as the artwork.                   |
+| **Cloud Tray (150 mm)**      | A four-bump cloud, 8 mm deep, for keys, jewellery or a nursery shelf.                            |
+| **Name Tray (170 mm)**       | A tray that follows the outline of a name. Type it under _Artwork → Or use text as the artwork_. |
+
+## Text as the artwork
+
+No picture needed: under **Artwork**, open _Or use text as the artwork_, type a name (Enter for a second line), pick a font and press **Use this text**. The letters become one colour layer, handled exactly like an uploaded logo:
+
+- with the **Silhouette** shape the tray follows the outline of the name (a name tray);
+- in a **heart**, **cloud** or any other shape the name is inlaid in its own colour (recolour it under _Colors_).
+
+The heart and cloud shapes have no straight or round band for edge text, so top/bottom text is ignored there (a warning says so); use text as the artwork instead. Their artwork is fitted by a search for the largest scale that fits inside the outline, so it sits in the widest part of the heart.
 
 ## Size-independent detail
 

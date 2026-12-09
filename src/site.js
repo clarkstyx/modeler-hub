@@ -6,6 +6,11 @@
 // `npm run preview`) there is no gate at all, so every modeler opens and the
 // login button is hidden. Same with `npm run pages:dev` and DEV_BYPASS=1.
 import manifest from '../modelers.json';
+import { isHidden, popularList, newList, groupList, countForLevel } from './catalog.js';
+
+// Pictures of each modeler's 3D preview, made by `npm run health` (src/thumbs/<id>.jpg).
+const thumbFiles = import.meta.glob('./thumbs/*.jpg', { eager: true, query: '?url', import: 'default' });
+const thumbs = Object.fromEntries(Object.entries(thumbFiles).map(([path, url]) => [path.split('/').pop().replace('.jpg', ''), url]));
 
 const { site, tiers, modelers } = manifest;
 const levelOf = (tier) => (tiers[tier] || tiers.free).level;
@@ -20,7 +25,7 @@ export function fillChrome() {
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
-const LOCAL_PREVIEW = { loggedIn: true, name: 'Local preview', level: 2, dev: true };
+const LOCAL_PREVIEW = { loggedIn: true, name: 'Local preview', level: 2, dev: true, owner: true };
 
 export async function whoAmI() {
   try {
@@ -48,39 +53,114 @@ export function renderAccount(me) {
   }
 }
 
+// A modeler can have a short clip: "video" in modelers.json is either a file
+// in public/media/ (e.g. "/media/name-keychain.mp4") or a YouTube link.
+function youtubeId(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'youtu.be') return u.pathname.slice(1);
+    if (!/(^|\.)youtube\.com$/.test(u.hostname)) return null;
+    if (u.pathname.startsWith('/shorts/')) return u.pathname.split('/')[2];
+    return u.searchParams.get('v');
+  } catch (_) {
+    return null;
+  }
+}
+
+let player;
+/** Opens the clip in a pop-up window over the page. */
+export function watch(m) {
+  if (!player) {
+    player = document.createElement('dialog');
+    player.className = 'player';
+    player.innerHTML = `<div class="player-head"><b></b><button class="btn" type="button">Close</button></div><div class="player-body"></div>`;
+    player.querySelector('button').addEventListener('click', () => player.close());
+    player.addEventListener('click', (e) => { if (e.target === player) player.close(); });
+    player.addEventListener('close', () => { player.querySelector('.player-body').innerHTML = ''; });
+    document.body.appendChild(player);
+  }
+  player.querySelector('b').textContent = m.name;
+  const body = player.querySelector('.player-body');
+  const yt = youtubeId(m.video);
+  let el;
+  if (yt) {
+    el = document.createElement('iframe');
+    el.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&rel=0`;
+    el.allow = 'autoplay; encrypted-media; picture-in-picture';
+    el.allowFullscreen = true;
+  } else {
+    el = document.createElement('video');
+    el.src = m.video;
+    el.controls = el.autoplay = el.loop = el.muted = el.playsInline = true;
+  }
+  el.title = `${m.name}: how it works`;
+  body.replaceChildren(el);
+  player.showModal();
+}
+
 function card(m, me) {
   const need = levelOf(m.tier);
-  const unlocked = need === 0 || (me.loggedIn && me.level >= need);
+  const unlocked = need === 0 || me.owner || (me.loggedIn && me.level >= need);
   const el = document.createElement('article');
-  el.className = 'card' + (unlocked ? '' : ' locked');
+  el.className = 'card' + (unlocked ? '' : ' locked') + (isHidden(m) ? ' not-public' : '');
+  const next = encodeURIComponent('/m/' + m.id + '/');
+  const href = unlocked ? `/m/${m.id}/` : `/pricing/?next=${next}`;
   const open = unlocked
-    ? `<a class="btn primary" href="/m/${m.id}/">Open</a>`
-    : me.loggedIn
-      ? `<a class="btn primary" href="/pricing/?next=${encodeURIComponent('/m/' + m.id + '/')}">Upgrade to ${tiers[m.tier].label}</a>`
-      : `<a class="btn primary" href="/pricing/?next=${encodeURIComponent('/m/' + m.id + '/')}">Get ${tiers[m.tier].label}</a>`;
+    ? `<a class="btn primary" href="${href}">Try it</a>`
+    : `<a class="btn primary" href="${href}">${me.loggedIn ? 'Upgrade to' : 'Get'} ${tiers[m.tier].label}</a>`;
+  const clip = m.video ? `<button class="btn watch" type="button">▶ Watch</button>` : '';
   const mw = m.makerworld ? `<a class="mw" href="${m.makerworld}" target="_blank" rel="noopener">Free version on MakerWorld ↗</a>` : '';
-  el.innerHTML = `
-    <div class="head"><h3></h3><span class="pill ${m.tier}">${tiers[m.tier].label}</span></div>
+  const pills = [
+    isHidden(m) ? '<span class="pill off">Hidden</span>' : '',
+    m.new && !isHidden(m) ? '<span class="pill new">New</span>' : '',
+    `<span class="pill ${m.tier}">${tiers[m.tier].label}</span>`,
+  ].join('');
+  // The card picture: "picture" in modelers.json (your own photo, or false for none), else the
+  // automatic preview picture, else a plain tile with the category name.
+  const src = typeof m.picture === 'string' ? m.picture : m.picture === false ? '' : thumbs[m.id];
+  const picture = src
+    ? `<a class="thumb" href="${href}" tabindex="-1" aria-hidden="true"><img src="${src}" alt="" loading="lazy" width="640" height="400" /></a>`
+    : `<a class="thumb none" href="${href}" tabindex="-1" aria-hidden="true"><span></span></a>`;
+  el.innerHTML = `${picture}
+    <div class="head"><h3></h3><span class="pills">${pills}</span></div>
     <p></p>
-    <div class="foot">${open}${mw}</div>`;
+    <div class="foot">${clip}${open}${mw}</div>`;
   el.querySelector('h3').textContent = m.name;
   el.querySelector('p').textContent = m.tagline;
+  const tile = el.querySelector('.thumb.none span');
+  if (tile) tile.textContent = levelOf(m.tier) === 2 ? 'Add your own picture' : m.category;
+  el.querySelector('.watch')?.addEventListener('click', () => watch(m));
   return el;
 }
+
+/** A sideways row of cards with a heading: "Most popular" and "Just added". */
+function strip(selector, pill, title, list, me) {
+  const root = document.querySelector(selector);
+  if (!root) return;
+  root.hidden = !list.length;
+  if (!list.length) return;
+  root.innerHTML = `<div class="new-head">${pill}<h2></h2></div><div class="new-row"></div>`;
+  root.querySelector('h2').textContent = title;
+  const row = root.querySelector('.new-row');
+  for (const m of list) row.appendChild(card(m, me));
+}
+
+/** "Most popular": modelers with a "popular" rank in modelers.json, 1 first. */
+export const renderPopular = (me) => strip('[data-popular]', '<span class="pill hot">★</span>', 'Most popular', popularList(modelers), me);
+/** "Just added": every public modeler marked "new": true in modelers.json. */
+export const renderNew = (me) => strip('[data-new]', '<span class="pill new">New</span>', 'Just added', newList(modelers), me);
 
 export function renderCards(me) {
   const root = document.querySelector('[data-cards]');
   if (!root) return;
   root.innerHTML = '';
-  const live = modelers.filter((m) => m.status !== 'hidden');
-  const cats = [...new Set(live.map((m) => m.category))];
-  for (const cat of cats) {
+  for (const g of groupList(modelers, me)) {
     const sec = document.createElement('section');
-    sec.className = 'group';
+    sec.className = 'group' + (g.hidden ? ' not-public' : '');
     sec.innerHTML = `<h2></h2><div class="grid"></div>`;
-    sec.querySelector('h2').textContent = cat;
+    sec.querySelector('h2').textContent = g.title;
     const grid = sec.querySelector('.grid');
-    for (const m of live.filter((x) => x.category === cat)) grid.appendChild(card(m, me));
+    for (const m of g.items) grid.appendChild(card(m, me));
     root.appendChild(sec);
   }
 }
@@ -94,7 +174,7 @@ export function renderTiers() {
   const root = document.querySelector('[data-tiers]');
   if (!root) return;
   const next = new URLSearchParams(location.search).get('next');
-  const count = (tier) => modelers.filter((m) => m.status !== 'hidden' && levelOf(m.tier) <= levelOf(tier)).length;
+  const count = (tier) => countForLevel(modelers, levelOf, levelOf(tier));
   root.innerHTML = '';
   for (const [id, t] of Object.entries(tiers)) {
     const paid = t.level > 0;
@@ -145,5 +225,7 @@ export async function boot() {
   const me = await whoAmI();
   renderAccount(me);
   markPlans(me);
+  renderPopular(me);
+  renderNew(me);
   renderCards(me);
 }

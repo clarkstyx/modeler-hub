@@ -55,6 +55,32 @@ nav a:hover, nav a[aria-current] { color: var(--fg); background: var(--bg-2); }
 .pill.free { color: var(--green); border-color: rgba(79, 192, 122, 0.4); }
 .pill.maker { color: var(--accent-2); border-color: rgba(255, 106, 92, 0.4); }
 .pill.seller { color: var(--gold); border-color: rgba(243, 180, 58, 0.45); }
+.card .pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.pill.new { color: #fff; background: var(--accent); border-color: var(--accent); }
+.card .watch { padding-inline: 12px; }
+.new-strip { margin-top: 6px; padding: 16px; border-radius: var(--radius); border: 1px solid rgba(229, 57, 47, 0.45); background: linear-gradient(135deg, rgba(229, 57, 47, 0.14), rgba(243, 180, 58, 0.08)); }
+.new-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.new-head h2 { font-size: 20px; }
+.new-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 300px); gap: 14px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.new-row .card { scroll-snap-align: start; background: var(--bg); }
+.new-row .pill.new { display: none; } /* the strip already says New */
+.player { width: min(720px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); color: var(--fg); }
+.player::backdrop { background: rgba(0, 0, 0, 0.7); }
+.player-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; }
+.player-body { aspect-ratio: 16 / 9; background: #000; }
+.player-body video, .player-body iframe { width: 100%; height: 100%; border: 0; display: block; }
+.card .thumb { display: block; margin: -16px -16px 2px; border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; background: #111317; border-bottom: 1px solid var(--line); }
+.card .thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.card:hover .thumb img { filter: brightness(1.1); }
+.card .thumb.none { aspect-ratio: 16 / 10; display: grid; place-items: center; text-decoration: none; background: repeating-linear-gradient(135deg, #1a1d23 0 14px, #1d2027 14px 28px); }
+.card .thumb.none span { color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.pill.hot { color: #1a1300; background: var(--gold); border-color: var(--gold); }
+.pill.off { color: var(--muted); border-style: dashed; }
+.card.not-public { border-style: dashed; }
+.group.not-public h2 { color: var(--gold); }
+.new-strip.popular { border-color: rgba(243, 180, 58, 0.45); background: linear-gradient(135deg, rgba(243, 180, 58, 0.12), rgba(229, 57, 47, 0.06)); margin-bottom: 14px; }
+.steps.how { margin: 4px 0 26px; }
+.faq h2 { font-size: 22px; margin: 26px 0 6px; }
 .card.locked { opacity: 0.85; }
 .card.locked h3::after { content: " 🔒"; font-size: 14px; }
 

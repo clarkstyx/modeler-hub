@@ -11,6 +11,7 @@
 
 import manifest from '../../modelers.json';
 import { signSession, verifySession } from '../_lib/session.js';
+import { isOwnerEmail } from '../_lib/access.js';
 import { bestCustomerByEmail, memberCookie, memberPayload, safeNext, stripeReady } from '../_lib/stripe.js';
 
 const LINK_TTL = 15 * 60;
@@ -22,12 +23,14 @@ export async function onRequestPost({ request, env }) {
   const email = String((form && form.get('email')) || '').trim();
   const next = safeNext(String((form && form.get('next')) || '/'));
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return go(url, '/login/?error=email');
-  if (!stripeReady(env) || !env.RESEND_API_KEY || !env.MAIL_FROM || !env.SESSION_SECRET) return go(url, '/login/?error=mailsetup');
+  const owner = isOwnerEmail(email, env);
+  if ((!owner && !stripeReady(env)) || !env.RESEND_API_KEY || !env.MAIL_FROM || !env.SESSION_SECRET) return go(url, '/login/?error=mailsetup');
 
   try {
     // Only members get an email, but the page says the same thing either way,
     // so nobody can use this form to find out who is a member.
-    const member = await bestCustomerByEmail(env, manifest.tiers, email);
+    // The owner (OWNER_EMAILS) gets a link without needing a paid membership.
+    const member = owner ? { email: email.toLowerCase(), level: 2 } : await bestCustomerByEmail(env, manifest.tiers, email);
     if (member && member.level > 0) {
       const token = await signSession({ mail: member.email, next }, env.SESSION_SECRET, LINK_TTL);
       const link = `${env.SITE_URL || url.origin}/auth/email?token=${encodeURIComponent(token)}`;
@@ -53,7 +56,15 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const note = env.SESSION_SECRET ? await verifySession(url.searchParams.get('token'), env.SESSION_SECRET) : null;
-  if (!note || !note.mail || !stripeReady(env)) return go(url, '/login/?error=state');
+  if (!note || !note.mail) return go(url, '/login/?error=state');
+  if (isOwnerEmail(note.mail, env)) {
+    // The owner: Seller level, sees hidden modelers, no Stripe customer behind it.
+    const payload = { sub: 'owner:' + note.mail, via: 'owner', name: 'Owner', email: note.mail, level: 2, owner: true };
+    const headers = new Headers({ Location: new URL(safeNext(note.next), url.origin).toString() });
+    headers.append('Set-Cookie', await memberCookie(payload, env, url.protocol === 'https:'));
+    return new Response(null, { status: 302, headers });
+  }
+  if (!stripeReady(env)) return go(url, '/login/?error=state');
   try {
     const member = await bestCustomerByEmail(env, manifest.tiers, note.mail);
     if (!member || member.level === 0) return go(url, '/login/?error=nomember');

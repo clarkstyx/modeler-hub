@@ -5,13 +5,15 @@ Pick a frame, add botanicals, hang a centerpiece in the middle, put the family n
 nameplate, then print it **as one piece, in multicolour, or as separate components** — all three
 from the same design.
 
+![First Christmas in Our Home preset](docs/screenshots/first-christmas.png)
+
 Everything is drawn in code from curves, capsules, ellipses and rectangles. Nothing is traced or
 adapted from an existing model, photo or artwork.
 
 ```bash
 npm install
 npm run dev        # http://localhost:5186
-npm test           # 61 geometry and export checks, headless
+npm test           # 75 geometry and export checks, headless
 npm run validate   # builds every preset in every mode, writes out/*.3mf, *.stl, *.zip
 npm run check      # typecheck + tests + production build
 ```
@@ -20,14 +22,14 @@ npm run check      # typecheck + tests + production build
 
 | Area | Built |
 |---|---|
-| Frames | Circle, oval, rounded arch. Width, height, band width, thickness, corner rounding, hanging eyelet. |
+| Frames | Circle, oval, rounded arch, each as a solid band or as woven twigs (bare branches). Width, height, band width, thickness, corner rounding, hanging eyelet. |
 | Decoration | Pine branches, eucalyptus leaves, wheat stalks, plus berries as a second colour. Full perimeter, lower / left / right crescent, diagonal pair, off-centre sweep; symmetric or asymmetric; size, density, coverage. |
 | Centerpieces | Christmas tree, winter cabin, prairie grain elevator. Size, height in the frame, thickness, colour. Hangs on a cord (removable) or is bridged to the frame. |
 | Nameplate | Family name, message, year; four fonts; letter height and spacing; raised or engraved; text shrinks evenly to fit, never stretched. |
 | Printing modes | Single piece, multicolour 3MF, separate components with pins and sockets. |
 | Preview | Assembled, exploded and print-plate views, per-component show/hide and colours, dimension lines, warnings, weight estimate. |
 | Export | STL, colour-ready 3MF (per plate), one STL per component, ZIP with instructions and settings, connector test piece, JSON design file. |
-| Presets | Nordic Pine Crescent, Prairie Winter, First Christmas in Our Home, Botanical Family Wreath. |
+| Presets | Nordic Pine Crescent, Prairie Winter, First Christmas in Our Home, Botanical Family Wreath, plus two quick-print designs (Quick Pine Ornament ≈ 12 g, Quick Name Arch ≈ 19 g, against ≈ 54 g for a full-size wreath) and two twig-frame designs (Bare Twig Wreath, Rustic Twig and Wheat). |
 
 Not built yet (Phase 2 and 3): heart, hexagon and scalloped frames; snowflake, maple, holly, vine,
 petal and northern-lights decorations; the other centerpieces, custom text and SVG upload as a
@@ -87,7 +89,7 @@ fetched at run time.
 
 ```
 src/core/       params (all settings, limits, FDM rules), presets, recipe (tolerant load), validateParams
-src/geometry/   region (2D helpers + width measurement), frames, decor, centerpieces, nameplate,
+src/geometry/   region (2D helpers + width measurement), frames, twigs, decor, centerpieces, nameplate,
                 connectors, design (flat design), assemble (the three modes + solid checks)
 src/pipeline/   generate (settings → components → exports), worker, client, protocol
 src/export/     3MF wrapper, assembly instructions

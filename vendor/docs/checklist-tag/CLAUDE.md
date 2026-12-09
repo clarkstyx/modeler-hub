@@ -11,8 +11,11 @@ in the browser.
 - `src/core/` parameters (`params.ts`: `TagParams`, hole position, `{name}` substitution, names list),
   `layout.ts` (where the question, boxes and labels go; wraps and shrinks text to fit, no geometry
   kernel), presets by season (`presets.ts`), settings file round-trip (`recipe.ts`), checks (`validateParams.ts`).
-- `src/geometry/buildTag.ts` manifold-3d builder: card minus hole, raised text, boxes minus the tick,
-  tick; one tag per name packed on plates.
+- Two styles: `checklist` (question above the boxes) and `delivery` (North Pole parcel label: header,
+  star, subheader, NAME, boxes, note, sign-off, signature; each line shrinks to fit, never wraps).
+- `src/geometry/buildTag.ts` manifold-3d builder: card (rounded or gift shape) minus hole, raised text,
+  boxes minus the tick, tick, border (candy stripes or line) and hole ring; one tag per name packed on
+  plates. `thinShare` warns when lettering is thinner than the nozzle.
 - `src/pipeline/` runs everything in a Web Worker; `generate.ts` validates every mesh and blocks
   export on errors.
 - `src/ui/` React sidebar (`App.tsx`) and the three.js preview.
@@ -24,7 +27,7 @@ in the browser.
 
 - Lengths are millimetres everywhere.
 - Parts never overlap, every exported mesh is watertight, colours become 3MF filament slots
-  (TAG, TEXT, BOXES, CHECK).
+  (TAG, TEXT, BOXES, CHECK, BORDER).
 - The tag prints flat; colours change only in the raised top layers.
 - Presets are grouped by season (Christmas, Halloween, Valentine's, Easter) so the tags can join a
   seasonal collection later.
