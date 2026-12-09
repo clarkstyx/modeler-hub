@@ -7,3 +7,6 @@ public/build-info.json
 .wrangler/
 .DS_Store
 health-report.json
+
+# photo-figurine orders: customer pictures stay local
+work/

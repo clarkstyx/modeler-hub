@@ -1,0 +1,27 @@
+{
+  "style": "mini-doll",
+  "name": "Mia Rose",
+  "colors": {
+    "hair": "#111111",
+    "skin": "#C68A5E",
+    "eyes": "#111111",
+    "highlight": "#FFFFFF",
+    "shirt": "#F4A6C1",
+    "sleeves": "#F4A6C1",
+    "pattern": "#FFFFFF",
+    "pants": "#7D4FA8",
+    "shoes": "#FFFFFF",
+    "base": "#7D4FA8",
+    "text": "#FFFFFF"
+  },
+  "hair": {
+    "length": "long",
+    "part": "right",
+    "headband": false
+  },
+  "top": {
+    "vest": false,
+    "pattern": "stripes"
+  },
+  "maxColors": 4
+}

@@ -69,11 +69,22 @@ Studio was not tested.
 Customer-facing names never say "LEGO" or "Pixar" (trademarks): the styles are **Original,
 Mini-doll, Chibi, 3D Cartoon**.
 
-## Next steps (planned, not done)
+## Figure spec
 
-1. Read a figure "spec" (JSON: colours, hair, outfit pattern, face, name) instead of fixed numbers.
-2. A Claude skill that reads the customer's front/back picture, fills the spec, builds, checks the
-   renders against the picture, slices in Orca and returns the files.
+Who the figure is comes from a small JSON file: name, a colour per region, hair length / part /
+headband, vest and pattern. `specs/claire.json` is Claire; `specs/example-mia.json` shows long hair,
+no headband, no vest, stripes. Field guide: `.claude/skills/photo-figurine/references/spec.md`.
+More than 4 colours are merged automatically (skin and hair protected) and the report says how.
+
+```bash
+blender -b --python build_figurine.py -- --spec specs/example-mia.json
+```
+
+## Next steps
+
+1. ~~Figure spec~~ done.
+2. ~~Skill~~ done: `.claude/skills/photo-figurine/` (order → pictures → spec → build → compare →
+   files). Semi-automatic: Clark runs it per order.
 3. ~~Order page~~ done: `/figurine/` (hidden: only the owner can send orders until
    `figurine.json` says `"status": "live"`). Needs the D1 order database switched on (MANUAL.md).
 4. Chibi template (same engine, new proportions). Original and 3D Cartoon: AI image-to-3D (e.g. Meshy) from the two

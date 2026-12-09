@@ -1,0 +1,29 @@
+{
+  "style": "mini-doll",
+  "name": "CLAIRE",
+  "colors": {
+    "hair": "#2E1A10",
+    "skin": "#D9B894",
+    "eyes": "#2E1A10",
+    "highlight": "#F2F2EE",
+    "shirt": "#F2F2EE",
+    "sleeves": "#F2F2EE",
+    "vest": "#2E1A10",
+    "pattern": "#F2F2EE",
+    "pants": "#3D5C85",
+    "shoes": "#D9B894",
+    "headband": "#3D5C85",
+    "base": "#2E1A10",
+    "text": "#D9B894"
+  },
+  "hair": {
+    "length": "shoulder",
+    "part": "left",
+    "headband": true
+  },
+  "top": {
+    "vest": true,
+    "pattern": "argyle"
+  },
+  "maxColors": 4
+}

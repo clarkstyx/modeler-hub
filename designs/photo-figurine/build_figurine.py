@@ -7,8 +7,11 @@ build_figurine.py
 style figurine of "Claire" (7-year-old girl) on a round display base, splits it
 into exactly 4 watertight colour bodies, validates them and exports:
 
-    ./outputs/claire_minidoll_4color.3mf     (Orca/Bambu-style multi-part 3MF)
-    ./outputs/claire_minidoll.blend
+    ./outputs/<name>_minidoll_4color.3mf     (Orca/Bambu-style multi-part 3MF)
+    ./outputs/<name>_minidoll.blend           (+ kit/, stl/, previews/, validation_report.txt)
+
+Who the figure is (name, colours, hair, outfit) comes from a spec file:
+    blender -b --python build_figurine.py -- --spec specs/claire.json
     ./outputs/previews/*.png                  (orthographic preview renders)
     ./outputs/stl/Slot*.stl                   (fallback: one STL per colour)
     ./outputs/validation_report.txt
@@ -55,7 +58,7 @@ T_START = time.time()
 
 
 def log(msg):
-    print(f"[claire {time.time() - T_START:6.1f}s] {msg}", flush=True)
+    print(f"[figure {time.time() - T_START:6.1f}s] {msg}", flush=True)
 
 
 # =============================================================================
@@ -63,25 +66,145 @@ def log(msg):
 # =============================================================================
 _user_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 DO_RENDER = "--no-render" not in _user_args
-_dirs = [a for a in _user_args if not a.startswith("--")]
-OUT_DIR = os.path.abspath(_dirs[0]) if _dirs else os.path.abspath(os.path.join(os.getcwd(), "outputs"))
+_spec_path = None
+_rest = []
+for _i, _a in enumerate(_user_args):
+    if _a == "--spec" and _i + 1 < len(_user_args):
+        _spec_path = _user_args[_i + 1]
+    elif _a.startswith("--spec="):
+        _spec_path = _a.split("=", 1)[1]
+    elif not _a.startswith("--") and (_i == 0 or _user_args[_i - 1] != "--spec"):
+        _rest.append(_a)
+OUT_DIR = os.path.abspath(_rest[0]) if _rest else os.path.abspath(os.path.join(os.getcwd(), "outputs"))
 PREVIEW_DIR = os.path.join(OUT_DIR, "previews")
 STL_DIR = os.path.join(OUT_DIR, "stl")
-FILE_3MF = os.path.join(OUT_DIR, "claire_minidoll_4color.3mf")
-FILE_BLEND = os.path.join(OUT_DIR, "claire_minidoll.blend")
 FILE_REPORT = os.path.join(OUT_DIR, "validation_report.txt")
+
+# =============================================================================
+# 0b. FIGURE SPEC  (who the figure is: name, colours, hair, outfit)
+# =============================================================================
+# A spec is a small JSON file (see specs/claire.json). Anything it leaves out comes from
+# DEFAULT_SPEC (Claire). The photo-figurine skill writes one spec per order.
+DEFAULT_SPEC = {
+    "style": "mini-doll",
+    "name": "CLAIRE",
+    "colors": {                     # one colour per region of the figure (sRGB hex)
+        "hair": "#2E1A10", "skin": "#D9B894", "eyes": "#2E1A10", "highlight": "#F2F2EE",
+        "shirt": "#F2F2EE", "sleeves": "#F2F2EE", "vest": "#2E1A10", "pattern": "#F2F2EE",
+        "pants": "#3D5C85", "shoes": "#D9B894", "headband": "#3D5C85",
+        "base": "#2E1A10", "text": "#D9B894",
+    },
+    "hair": {"length": "shoulder", "part": "left", "headband": True},   # length: short|shoulder|long
+    "top": {"vest": True, "pattern": "argyle"},                       # pattern: argyle|stripes|none
+    "maxColors": 4,                 # filaments available; similar colours get merged to fit
+}
+
+
+def _merge(a, b):
+    out = dict(a)
+    for k, v in (b or {}).items():
+        out[k] = _merge(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+    return out
+
+
+SPEC = DEFAULT_SPEC
+if _spec_path:
+    with open(_spec_path, encoding="utf-8") as _f:
+        SPEC = _merge(DEFAULT_SPEC, json.load(_f))
+if SPEC["style"] not in ("mini-doll",):
+    raise SystemExit(f"Style '{SPEC['style']}' has no template in this generator yet (only mini-doll).")
+NAME = " ".join(str(SPEC["name"]).upper().split())[:16] or "NAME"
+_slug = "".join(ch for ch in NAME.lower() if ch.isalnum()) or "figure"
+PREFIX = f"{_slug}_{SPEC['style'].replace('-', '')}"
+FILE_3MF = os.path.join(OUT_DIR, f"{PREFIX}_4color.3mf")
+FILE_BLEND = os.path.join(OUT_DIR, f"{PREFIX}.blend")
+
+
+def _hex_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _lab(h):
+    """sRGB hex -> CIE Lab, so 'close colours' means close to the eye."""
+    def lin(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(c) for c in _hex_rgb(h))
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+    f = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    return (116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z)))
+
+
+_NAMED = {  # nearest name is used in slot and file names
+    "Black": "#1A1A1A", "DarkBrown": "#2E1A10", "Brown": "#7A4A2A", "Tan": "#C49A6C",
+    "WarmBeige": "#D9B894", "Peach": "#F1C7A8", "MatteWhite": "#F2F2EE", "Grey": "#8C8C8C",
+    "Red": "#C0392B", "Pink": "#F4A6C1", "HotPink": "#E0457B", "Orange": "#E67E22",
+    "Yellow": "#F2C94C", "Green": "#3F8F4F", "Mint": "#9ED9B5", "Teal": "#1F8A8A",
+    "SkyBlue": "#8CC4EC", "DenimBlue": "#3D5C85", "Navy": "#1F2E57", "Purple": "#7D4FA8",
+    "Lavender": "#C3B1E1", "Gold": "#C9A227",
+}
+
+
+def colour_name(h):
+    l1 = _lab(h)
+    return min(_NAMED, key=lambda n: sum((a - b) ** 2 for a, b in zip(l1, _lab(_NAMED[n]))))
+
+
+# How much it hurts to recolour a region (skin and hair matter most, small accents least)
+REGION_WEIGHT = {"skin": 10, "hair": 8, "eyes": 6, "shirt": 4, "vest": 4, "pants": 4, "sleeves": 3,
+                 "base": 2, "pattern": 2, "headband": 1.5, "shoes": 1.5, "text": 1, "highlight": 0.5}
+
+
+def plan_slots(colors, max_colors):
+    """Fit the region colours into at most max_colors filaments.
+    While there are too many colours, drop the colour that is cheapest to lose: each of its
+    regions moves to the nearest remaining colour, and the cost is how far the colour moves
+    (in Lab, i.e. to the eye) times how much that region matters (REGION_WEIGHT)."""
+    groups = {}
+    for region, hexcol in colors.items():
+        groups.setdefault(hexcol.upper(), []).append(region)
+    dist = lambda a, b: sum((x - y) ** 2 for x, y in zip(_lab(a), _lab(b))) ** 0.5
+    merges = []
+    while len(groups) > max_colors:
+        best = None
+        for c, regions in groups.items():
+            others = [o for o in groups if o != c]
+            target = min(others, key=lambda o: dist(c, o))
+            cost = dist(c, target) * sum(REGION_WEIGHT.get(r, 1) for r in regions)
+            if best is None or cost < best[0]:
+                best = (cost, c, target)
+        _, c, target = best
+        merges.append(f"{'+'.join(groups[c])} {c} -> {target}")
+        groups[target] += groups.pop(c)
+    slots, region_slot, used = [], {}, set()
+    for i, (hexcol, regions) in enumerate(groups.items()):
+        nm = colour_name(hexcol)
+        if nm in used:
+            nm = f"{nm}{i + 1}"
+        used.add(nm)
+        slots.append((f"Slot{i + 1}_{nm}", hexcol))
+        for r in regions:
+            region_slot[r] = i
+    return slots, region_slot, merges
+
 
 # =============================================================================
 # 1. PARAMETERS  (change these numbers to change the figure)
 # =============================================================================
 # --- Filament slots (exactly 4) ------------------------------------------------
-SLOTS = [
-    ("Slot1_DarkBrown", "#2E1A10"),   # hair, eyes, brows, mouth, vest/dark diamonds, trim, base, studs
-    ("Slot2_WarmBeige", "#D9B894"),   # head, neck, hands, socks/feet, CLAIRE text
-    ("Slot3_MatteWhite", "#F2F2EE"),  # sleeves/arms, under-shirt, light diamonds, eye highlights
-    ("Slot4_DenimBlue", "#3D5C85"),   # jeans, headband
-]
-BROWN, BEIGE, WHITE, DENIM = 0, 1, 2, 3
+# Region colours come from the spec; plan_slots() turns them into at most 4 filaments.
+_used_regions = dict(SPEC["colors"])
+if not SPEC["hair"].get("headband", True):
+    _used_regions.pop("headband", None)
+if not SPEC["top"].get("vest", True):
+    _used_regions.pop("vest", None)
+if SPEC["top"].get("pattern", "argyle") == "none":
+    _used_regions.pop("pattern", None)
+SLOTS, REGION_SLOT, COLOUR_MERGES = plan_slots(_used_regions, int(SPEC.get("maxColors", 4)))
+R = REGION_SLOT.get          # R("hair") -> filament slot index
 
 # --- Display base ---------------------------------------------------------------
 BASE_H = 10.0            # base height
@@ -93,7 +216,8 @@ STUD_RING_R = 22.5       # stud centres sit on this radius (outer top perimeter)
 STUD_R = 2.9             # scaled stud radius (~1.2x a real stud)
 STUD_H = 2.0             # stud height above the base top
 STUD_ANGLE0 = 0.0        # first stud angle (deg, from +X); 6 studs leave the front (-Y) free
-TEXT = "CLAIRE"
+TEXT = NAME
+TEXT_MAX_W = 44.0         # long names get smaller letters so they fit the front of the base
 TEXT_CAP_H = 5.6         # capital letter height on the front bevel
 TEXT_Z = 5.0             # vertical centre of the text on the bevel
 TEXT_PROUD = 0.8         # raised relief
@@ -246,6 +370,29 @@ HAIRLINE = [             # rounded, side-swept fringe (x, z), right -> left as s
     (8.4, 94.5), (7.9, 97.2), (6.6, 99.0), (4.5, 100.3), (1.5, 101.3),
     (-1.5, 102.0), (-4.2, 102.3), (-6.3, 101.6), (-7.8, 99.6), (-8.4, 96.5),
 ]
+if SPEC["hair"].get("length") == "short":      # chin-length bob
+    HAIR_KEYS = [
+        (82.5, 0, 0.4, 11.6, 9.4, 2.3),
+        (86.0, 0, 0.6, 13.0, 10.6, 2.3),
+        (90.0, 0, 0.6, 13.4, 10.9, 2.3),
+        (95.0, 0, 0.5, 13.0, 11.1, 2.3),
+        (99.6, 0, 0.3, 12.6, 11.0, 2.3),
+    ]
+elif SPEC["hair"].get("length") == "long":     # past the shoulders, down the back
+    HAIR_KEYS = [
+        (63.0, 0, 1.0, 9.6, 7.4, 2.3),
+        (66.5, 0, 1.2, 12.4, 9.8, 2.3),
+        (72.0, 0, 1.2, 13.6, 10.4, 2.3),
+        (80.0, 0, 0.9, 14.0, 10.8, 2.3),
+        (88.0, 0, 0.7, 13.6, 10.9, 2.3),
+        (95.0, 0, 0.5, 13.0, 11.1, 2.3),
+        (99.6, 0, 0.3, 12.6, 11.0, 2.3),
+    ]
+if SPEC["hair"].get("part") == "right":         # mirror the side-swept fringe
+    HAIRLINE = [(-x, z) for x, z in reversed(HAIRLINE)]
+HAS_HEADBAND = bool(SPEC["hair"].get("headband", True))
+HAS_VEST = bool(SPEC["top"].get("vest", True))
+PATTERN = SPEC["top"].get("pattern", "argyle")
 HAIR_CUT_Y = -2.5        # face opening depth
 NECK_CUT_Z, NECK_CUT_Y = 83.5, 1.0
 
@@ -949,7 +1096,7 @@ def build_text():
     xs = [v.co.x for v in bm.verts]
     ys = [v.co.y for v in bm.verts]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    sc = TEXT_CAP_H / (y1 - y0)
+    sc = min(TEXT_CAP_H / (y1 - y0), TEXT_MAX_W / (x1 - x0))
     # add cuts every 0.4 mm so the letters bend smoothly around the base
     step = 0.4 / sc
     x = x0 + step
@@ -987,7 +1134,8 @@ def build_text():
     bpy.data.objects.remove(o2)
     bpy.data.curves.remove(cu2)
     bpy.data.meshes.remove(me2)
-    return ob, dict(font=font_path or "<built-in>", width_mm=width_mm, stroke_mm=stroke)
+    return ob, dict(font=font_path or "<built-in>", width_mm=width_mm, stroke_mm=stroke,
+                    cap_mm=(y1 - y0) * sc)
 
 
 # ---- 4.2 Legs / feet ----------------------------------------------------------
@@ -1076,6 +1224,25 @@ def build_diamonds():
     delete(outer)
     allp.name = "L_diamonds"
     return allp, count
+
+
+def build_stripes():
+    """Horizontal stripes wrapped round the top (same 0.1 mm-prouder rule as the diamonds)."""
+    z, bands = HEM_Z[1] + 0.8, []
+    top = VEST_Z[1] - 1.5
+    while z + 2.4 <= top:
+        outer = loft_obj("st_out", crop(torso_samples(DIAMOND_PROUD), z, z + 2.4))
+        inner = loft_obj("st_in", crop(torso_samples(-0.6), z - 1, z + 3.4))
+        boolean(outer, inner, "DIFFERENCE")
+        delete(inner)
+        bands.append(outer)
+        z += 4.8
+    allb = concat("L_stripes", bands)
+    if HAS_VEST:                     # keep the V-neck clear; a plain top has no V
+        cut = prism_obj("st_v", poly_offset_convex(vneck_poly(), VNECK_TRIM_W + 0.3), planar_front(-25.0, 0.0))
+        boolean(allb, cut, "DIFFERENCE")
+        delete(cut)
+    return allb, len(bands)
 
 
 # ---- 4.4 Arms and hands -------------------------------------------------------
@@ -1254,28 +1421,33 @@ def build_headband():
 # =============================================================================
 # 5. ASSEMBLE: build layers (back -> front) and carve them into colour bodies
 # =============================================================================
-log("Building parts ...")
+log(f"Building parts for {NAME} ({SPEC['style']}) ...")
 text_obj, text_info = build_text()
-diamonds, diamond_count = build_diamonds()
+pattern_obj, diamond_count = None, 0
+if PATTERN == "argyle":
+    pattern_obj, diamond_count = build_diamonds()
+elif PATTERN == "stripes":
+    pattern_obj, diamond_count = build_stripes()
 face_dark, face_hl = build_face()
 
 LAYERS = [  # (slot, object)  -- later entries win where they overlap
-    (BROWN, build_base()),
-    (BEIGE, text_obj),
-    (BEIGE, build_feet()),
-    (DENIM, build_jeans()),
-    (WHITE, build_torso_core()),
-    (BROWN, build_vest()),
-    (WHITE, diamonds),
-    (BEIGE, build_hands()),
-    (WHITE, build_arms()),
-    (BEIGE, build_neck()),
-    (BEIGE, build_head()),
-    (BROWN, build_hair()),
-    (DENIM, build_headband()),
-    (BROWN, face_dark),
-    (WHITE, face_hl),
+    (R("base"), build_base()),
+    (R("text"), text_obj),
+    (R("shoes"), build_feet()),
+    (R("pants"), build_jeans()),
+    (R("shirt"), build_torso_core()),
+    (R("vest"), build_vest() if HAS_VEST else None),
+    (R("pattern"), pattern_obj),
+    (R("skin"), build_hands()),
+    (R("sleeves"), build_arms()),
+    (R("skin"), build_neck()),
+    (R("skin"), build_head()),
+    (R("hair"), build_hair()),
+    (R("headband"), build_headband() if HAS_HEADBAND else None),
+    (R("eyes"), face_dark),
+    (R("highlight"), face_hl),
 ]
+LAYERS = [(slot, ob) for slot, ob in LAYERS if ob is not None]
 log(f"{len(LAYERS)} layers built")
 
 input_problems = []
@@ -1288,7 +1460,7 @@ if input_problems:
 
 log("Carving layers (later layers win) ...")
 occupied = None
-pieces = {i: [] for i in range(4)}
+pieces = {i: [] for i in range(len(SLOTS))}
 for slot, ob in reversed(LAYERS):
     piece = duplicate(ob, ob.name + "_cut")
     if occupied is not None:
@@ -1306,6 +1478,8 @@ FINAL_COL = bpy.data.collections.new("Claire_4color")
 SCENE.collection.children.link(FINAL_COL)
 SLOT_OBJS = []
 for i, (name, hexcol) in enumerate(SLOTS):
+    if not pieces[i]:
+        raise SystemExit(f"Colour slot {name} ended up empty: check the spec colours.")
     ob = union_all(name, pieces[i])
     clean_mesh(ob)
     WORK.objects.unlink(ob)
@@ -1381,20 +1555,30 @@ rep("-" * 72)
 rep(f" Bounding box (mm): X {mins.x:.2f}..{maxs.x:.2f}  Y {mins.y:.2f}..{maxs.y:.2f}  Z {mins.z:.2f}..{maxs.z:.2f}")
 rep(f" Size (mm):         {size.x:.2f} x {size.y:.2f} x {size.z:.2f}   (target height 108.0)")
 rep(f" Triangles total:   {total_tris}")
-rep(f" Slot objects:      {len(SLOT_OBJS)}  ({'OK' if len(SLOT_OBJS) == 4 else 'FAIL'} - exactly 4 required)")
+rep(f" Figure:            {NAME} · style {SPEC['style']} · hair {SPEC['hair'].get('length')}/{SPEC['hair'].get('part')}"
+    f"{' + headband' if HAS_HEADBAND else ''} · {'vest' if HAS_VEST else 'no vest'} · pattern {PATTERN}")
+_max = int(SPEC.get("maxColors", 4))
+rep(f" Slot objects:      {len(SLOT_OBJS)}  ({'OK' if len(SLOT_OBJS) <= _max else 'FAIL'} - at most {_max} filaments)")
+for _i, (_n, _c) in enumerate(SLOTS):
+    rep(f"   {_n:<22}{_c}  {', '.join(sorted(r for r, k in REGION_SLOT.items() if k == _i))}")
+for _m in COLOUR_MERGES:
+    rep(f"   merged to fit: {_m}")
+_under = "vest" if HAS_VEST else "shirt"
+if PATTERN != "none" and REGION_SLOT.get("pattern") == REGION_SLOT.get(_under):
+    rep(f"   WARNING: pattern and {_under} share a filament, so the {PATTERN} will not show")
 rep(f" Colour overlap:    sum-of-parts minus union = {overlap:.3f} mm3, worst pair = {max_pair:.3f} mm3")
 rep(f" Fused assembly:    {real_solids} solid when all 4 colours are unioned "
     f"({'OK - one continuous piece, figure fused to base, no gaps' if iface_ok else 'CHECK'})")
 rep(f"                    colours are boolean-differenced: they share faces with 0 mm overlap.")
 rep(f"                    numeric noise: {len(micro)} film-thin slivers totalling {sum(abs(v) for v in micro):.3f} mm3 "
     f"(each < {MICRO} mm3; Orca closes gaps < 0.1 mm)")
-rep(f" CLAIRE text:       font {os.path.basename(text_info['font'])}, width {text_info['width_mm']:.1f} mm, "
-    f"stroke (I stem) {text_info['stroke_mm']:.2f} mm (>= 1.2 required)")
-rep(f" Argyle:            {diamond_count} light diamonds, {DIAMOND_W} x {DIAMOND_H} mm")
+rep(f" Name text:         \"{NAME}\", font {os.path.basename(text_info['font'])}, {text_info['cap_mm']:.1f} mm tall, "
+    f"{text_info['width_mm']:.1f} mm wide, stroke (I stem) {text_info['stroke_mm']:.2f} mm (>= 1.2 required)")
+rep(f" Pattern:           {PATTERN}: {diamond_count} {'diamonds' if PATTERN == 'argyle' else 'stripes' if PATTERN == 'stripes' else 'pieces'}")
 rep(f" Hand C-wall:       {2 * HAND_TUBE_RADIAL:.2f} mm (>= 1.8 required)")
 if input_problems:
     rep(f" Note: non-manifold layer inputs before carving: {input_problems}")
-all_ok &= len(SLOT_OBJS) == 4 and text_info["stroke_mm"] >= 1.2
+all_ok &= len(SLOT_OBJS) <= _max and text_info["stroke_mm"] >= 1.2
 rep(f" RESULT:            {'PASS' if all_ok else 'CHECK WARNINGS ABOVE'}")
 rep("=" * 72)
 
@@ -1707,7 +1891,7 @@ def kit_letters():
         return out, (min(allx), max(allx), min(ally), max(ally))
 
     base_g, (x0, x1, y0, y1) = glyphs(0.0)
-    sc = TEXT_CAP_H / (y1 - y0 - 0.0)
+    sc = min(TEXT_CAP_H / (y1 - y0), TEXT_MAX_W / (x1 - x0))
     # Blender's text "offset" is not watertight for every letter, so pockets are made by
     # sweeping the letter itself 0.1 mm in 8 directions (a safe way to grow a shape)
     pocket_g = [g.copy() for g in base_g]
@@ -1833,11 +2017,11 @@ def build_kit():
         boolean(base, ob, "DIFFERENCE")
         delete(ob)
         delete(flat)
-    parts.append(("base", BROWN, base, to_print(base), Vector((0, 0, -14))))
+    parts.append(("base", R("base"), base, to_print(base), Vector((0, 0, -14))))
     for i, (ob, flat, M) in enumerate(letters):
         ob.name = f"K_letter_{i + 1}_{TEXT[i] if i < len(TEXT) else ''}"
-        R = Vector((M[0][2], M[1][2], 0)).normalized()
-        parts.append((f"letter_{i + 1}", BEIGE, ob, flat, R * 6 + Vector((0, 0, -14))))
+        Rv = Vector((M[0][2], M[1][2], 0)).normalized()
+        parts.append((f"letter_{i + 1}", R("text"), ob, flat, Rv * 6 + Vector((0, 0, -14))))
 
     # --- feet --------------------------------------------------------------
     for sx in (1, -1):
@@ -1850,7 +2034,7 @@ def build_kit():
         delete(sock)
         top = d_peg("ftop", sx * LEG_X, 0.2, 14.7, 18.2, 1.3)
         foot = union_all(f"K_foot_{'L' if sx > 0 else 'R'}", [foot, top])
-        parts.append((f"foot_{'L' if sx > 0 else 'R'}", BEIGE, foot, to_print(foot), Vector((sx * 3, 0, -9))))
+        parts.append((f"foot_{'L' if sx > 0 else 'R'}", R("shoes"), foot, to_print(foot), Vector((sx * 3, 0, -9))))
 
     # --- jeans ---------------------------------------------------------------
     jeans = build_jeans()
@@ -1863,10 +2047,10 @@ def build_kit():
         delete(sock)
     jpeg = d_peg("jpeg", 0, 0.2, 50.5, 55.5, 2.2)
     jeans = union_all("K_jeans", [jeans, jpeg])
-    parts.append(("jeans", DENIM, jeans, to_print(jeans), Vector((0, 0, -4))))
+    parts.append(("jeans", R("pants"), jeans, to_print(jeans), Vector((0, 0, -4))))
 
     # --- torso (vest, hem, trim) with sockets and inlay pockets --------------
-    torso = union_all("K_torso", [build_torso_core(), build_vest()])
+    torso = union_all("K_torso", [build_torso_core()] + ([build_vest()] if HAS_VEST else []))
     sock = d_peg("tsock", 0, 0.2, 50.0, 55.5 + PEG_EXTRA, 2.2, CL_PEG)
     boolean(torso, sock, "DIFFERENCE")
     delete(sock)
@@ -1879,7 +2063,7 @@ def build_kit():
         delete(s0)
     # argyle + V-neck inlays
     inlays = []
-    for k, (local, P, T, U, N) in enumerate(kit_diamond_tiles()):
+    for k, (local, P, T, U, N) in enumerate(kit_diamond_tiles() if PATTERN == "argyle" else []):
         pocket = frame_prism("dpock", poly_offset_convex(local, CL_INLAY), P, T, U, N, -INLAY_DEPTH, 3.0)
         boolean(torso, pocket, "DIFFERENCE")
         delete(pocket)
@@ -1888,20 +2072,23 @@ def build_kit():
                            -INLAY_DEPTH, INLAY_PROUD)
         inlays.append((f"diamond_{k + 1}", tile, flat, N))
     vtop = 78.0
-    vhalf = VNECK_HALF_W * (vtop - VNECK_APEX_Z) / (VNECK_TOP_Z - VNECK_APEX_Z)
-    vlocal = [(-vhalf, vtop), (0.0, VNECK_APEX_Z), (vhalf, vtop)]
-    _, _, vcy, _, vry, _ = TORSO_FIELD.at(72.0)
-    VP = (0.0, vcy - vry, 0.0)
-    VT, VU, VN = (1, 0, 0), (0, 0, 1), (0, -1, 0)
-    pocket = frame_prism("vpock", poly_offset_convex(vlocal, CL_INLAY), VP, VT, VU, VN, -0.6, 3.0)
-    boolean(torso, pocket, "DIFFERENCE")
-    delete(pocket)
-    vt = frame_prism("K_vneck", vlocal, VP, VT, VU, VN, -0.6, 0.3)
-    vflat = frame_prism("K_vneck_flat", vlocal, (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -0.6, 0.3)
-    inlays.append(("vneck", vt, vflat, Vector(VN)))
-    parts.append(("torso", BROWN, torso, to_print(torso), Vector((0, 0, 0))))
-    for name, tile, flat, N in inlays:
-        parts.append((name, WHITE, tile, flat, Vector(N) * 7))
+    if not HAS_VEST:
+        vtop = None
+    if vtop is not None:            # V-neck undershirt piece (only when there is a vest)
+        vhalf = VNECK_HALF_W * (vtop - VNECK_APEX_Z) / (VNECK_TOP_Z - VNECK_APEX_Z)
+        vlocal = [(-vhalf, vtop), (0.0, VNECK_APEX_Z), (vhalf, vtop)]
+        _, _, vcy, _, vry, _ = TORSO_FIELD.at(72.0)
+        VP = (0.0, vcy - vry, 0.0)
+        VT, VU, VN = (1, 0, 0), (0, 0, 1), (0, -1, 0)
+        pocket = frame_prism("vpock", poly_offset_convex(vlocal, CL_INLAY), VP, VT, VU, VN, -0.6, 3.0)
+        boolean(torso, pocket, "DIFFERENCE")
+        delete(pocket)
+        vt = frame_prism("K_vneck", vlocal, VP, VT, VU, VN, -0.6, 0.3)
+        vflat = frame_prism("K_vneck_flat", vlocal, (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -0.6, 0.3)
+        inlays.append(("vneck", vt, vflat, Vector(VN), R("shirt")))
+    parts.append(("torso", R("vest") if HAS_VEST else R("shirt"), torso, to_print(torso), Vector((0, 0, 0))))
+    for name, tile, flat, N, *slot in inlays:
+        parts.append((name, slot[0] if slot else R("pattern"), tile, flat, Vector(N) * 7))
 
     # --- arms + hands -----------------------------------------------------------
     cut_torso = loft_obj("armcut", torso_samples(VEST_PROUD + 0.1))
@@ -1928,7 +2115,7 @@ def build_kit():
         delete(wsock)
         # print upright on the sleeve end: rotate the sleeve axis onto -Z
         Mr = t.rotation_difference(Vector((0, 0, -1))).to_matrix().to_4x4()
-        parts.append((f"arm_{'L' if sx > 0 else 'R'}", WHITE, arm, to_print(arm, Mr), Vector((sx * 10, 0, 2))))
+        parts.append((f"arm_{'L' if sx > 0 else 'R'}", R("sleeves"), arm, to_print(arm, Mr), Vector((sx * 10, 0, 2))))
         # hand: C + stub cut at the sleeve end, plus a flat-sided peg going up the sleeve
         hand = hand_parts(sx)
         hs2 = halfspace_obj("handcut", e, -t)
@@ -1937,7 +2124,7 @@ def build_kit():
         hpeg = frame_prism("hpeg", wpoly, e, side, bn, t, -3.5, 0.6)
         hand = union_all(f"K_hand_{'L' if sx > 0 else 'R'}", [hand, hpeg])
         Mh = Matrix.Rotation(math.radians(90), 4, "X")          # lie flat (C on the bed)
-        parts.append((f"hand_{'L' if sx > 0 else 'R'}", BEIGE, hand, to_print(hand, Mh),
+        parts.append((f"hand_{'L' if sx > 0 else 'R'}", R("skin"), hand, to_print(hand, Mh),
                       Vector((sx * 16, 0, -6))))
     delete(cut_torso)
 
@@ -1963,7 +2150,7 @@ def build_kit():
     hsock = d_peg("hsock", 0, 0.2, 78.0, 83.0 + PEG_EXTRA, 1.6, CL_PEG)
     boolean(head, hsock, "DIFFERENCE")
     delete(hsock)
-    parts.append(("head", BEIGE, head, to_print(head, Matrix.Rotation(math.pi, 4, "X")), Vector((0, 0, 14))))
+    parts.append(("head", R("skin"), head, to_print(head, Matrix.Rotation(math.pi, 4, "X")), Vector((0, 0, 14))))
 
     # --- hair (a shell that slides over the head) ----------------------------------
     hair = build_hair()
@@ -1984,21 +2171,22 @@ def build_kit():
         boolean(bx, hs, "INTERSECT")
         delete(hs)
         sides.append(bx)
-    groove = band_sweep("groove", BAND_KIT[0] - CL_PEG, 3.0, BAND_WIDTH / 2 + CL_PEG, sink_ends=False)
-    for cutter in [cav[0], tube, tz] + sides + [groove]:
+    groove = band_sweep("groove", BAND_KIT[0] - CL_PEG, 3.0, BAND_WIDTH / 2 + CL_PEG, sink_ends=False) if HAS_HEADBAND else None
+    for cutter in [cav[0], tube, tz] + sides + ([groove] if groove else []):
         boolean(hair, cutter, "DIFFERENCE")
     hair.name = "K_hair"
     clean_mesh(hair)
-    parts.append(("hair", BROWN, hair, to_print(hair), Vector((0, 0, 26))))
+    parts.append(("hair", R("hair"), hair, to_print(hair), Vector((0, 0, 26))))
 
     # --- headband (a flat C ring that clips into its groove) -----------------------
-    band = band_sweep("K_headband", BAND_KIT[0], BAND_KIT[1], BAND_WIDTH / 2, sink_ends=False)
-    boolean(band, cav[0], "DIFFERENCE")
-    for cutter in [cav[0], tube, tz] + sides + [groove]:
+    if HAS_HEADBAND:
+        band = band_sweep("K_headband", BAND_KIT[0], BAND_KIT[1], BAND_WIDTH / 2, sink_ends=False)
+        boolean(band, cav[0], "DIFFERENCE")
+        _, plane_n, _ = band_hits()
+        Mb = plane_n.rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
+        parts.append(("headband", R("headband"), band, to_print(band, Mb), Vector((0, -4, 36))))
+    for cutter in [cav[0], tube, tz] + sides + ([groove] if groove else []):
         delete(cutter)
-    _, plane_n, _ = band_hits()
-    Mb = plane_n.rotation_difference(Vector((0, 0, 1))).to_matrix().to_4x4()
-    parts.append(("headband", DENIM, band, to_print(band, Mb), Vector((0, -4, 36))))
     return parts
 
 
@@ -2122,20 +2310,24 @@ if DO_KIT:
             ob.name = ob.name.replace("_print", "").replace("_flat", "")
         fits = pack_on_plate(objs)
         colour = sname.split("_", 1)[1]
-        path = os.path.join(KIT_DIR, f"claire_kit_{slot + 1}_{colour}.3mf")
-        write_plate_3mf(path, objs, hexcol, f"Claire kit - {colour}")
+        if not objs:
+            continue
+        path = os.path.join(KIT_DIR, f"{_slug}_kit_{slot + 1}_{colour}.3mf")
+        write_plate_3mf(path, objs, hexcol, f"{NAME.title()} kit - {colour}")
         files.append(path)
         rep(f"   plate {slot + 1} {colour:<11} {len(objs):>2} parts  {'fits' if fits else 'TOO BIG FOR ONE PLATE'}"
             f"  -> {os.path.basename(path)}")
         kit_ok &= fits
     ft = build_fit_test()
     pack_on_plate(ft)
-    write_plate_3mf(os.path.join(KIT_DIR, "claire_kit_0_fit_test.3mf"), ft, SLOTS[0][1], "Claire kit - fit test")
+    write_plate_3mf(os.path.join(KIT_DIR, f"{_slug}_kit_0_fit_test.3mf"), ft, SLOTS[0][1], f"{NAME.title()} kit - fit test")
     for ob in ft:
         delete(ob)
     rep(f"   parts watertight: {'yes' if kit_ok else 'CHECK'};  worst overlap when assembled: "
         f"{worst[0]:.3f} mm3 ({worst[1] or '-'})")
-    rep(f"   clearances: pegs {CL_PEG} mm, inlays {CL_INLAY} mm (tune with claire_kit_0_fit_test.3mf)")
+    rep(f"   clearances: pegs {CL_PEG} mm, inlays {CL_INLAY} mm (tune with {_slug}_kit_0_fit_test.3mf)")
+    if PATTERN == "stripes":
+        rep("   note: stripes are not inlays in the kit (the top prints in one colour)")
     rep(f" KIT RESULT:        {'PASS' if kit_ok else 'CHECK WARNINGS ABOVE'}")
     # keep the kit out of the 4-colour renders; it gets its own exploded render
     KIT_COL = bpy.data.collections.new("Claire_snap_kit")
@@ -2213,7 +2405,7 @@ if DO_RENDER:
         SCENE.camera = co
         if n == "face_closeup":
             SCENE.render.resolution_x, SCENE.render.resolution_y = 960, 960
-        SCENE.render.filepath = os.path.join(PREVIEW_DIR, f"claire_{n}.png")
+        SCENE.render.filepath = os.path.join(PREVIEW_DIR, f"{_slug}_{n}.png")
         log(f"Rendering {n} ...")
         bpy.ops.render.render(write_still=True)
 
@@ -2230,7 +2422,7 @@ if DO_RENDER and KIT_PARTS:
     co = add_camera("Cam_kit", (-math.sin(math.radians(35)), -math.cos(math.radians(35)), 0.3), (0, 0, 60), 150)
     SCENE.camera = co
     SCENE.render.resolution_x, SCENE.render.resolution_y = 960, 1200
-    SCENE.render.filepath = os.path.join(PREVIEW_DIR, "claire_kit_exploded.png")
+    SCENE.render.filepath = os.path.join(PREVIEW_DIR, f"{_slug}_kit_exploded.png")
     log("Rendering kit_exploded ...")
     bpy.ops.render.render(write_still=True)
 
