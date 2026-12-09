@@ -1,0 +1,77 @@
+# Let's Make Studio: Photo Figurine (version 1, Mini-doll style)
+
+A customer turns a photo into a front + back picture with one of our ChatGPT prompts
+(`prompts/`), uploads it, and gets back a 3D-printable figurine on a named base. Version 1 is the
+**Mini-doll** style, made from scratch in code (Blender Python). First figure: Claire.
+
+![front](previews/claire_front.jpg) ![kit](previews/claire_kit_exploded.jpg)
+
+## Two ways to print
+
+| File | For | What it is |
+|---|---|---|
+| `claire_minidoll_4color.3mf` | 4-colour printer (AMS) | One object, 4 parts already on filaments 1–4 in the right colours. Tree supports on (hands, arms). |
+| `kit/claire_kit_1_DarkBrown.3mf` … `_4_DenimBlue.3mf` | any single-colour printer | **Snap kit**: one plate per colour. Swap filament, print the next plate. Supports off (only the hair has its own supports switched on). |
+| `kit/claire_kit_0_fit_test.3mf` | print this first | Pegs, sockets and one diamond pocket, to check the fit on your printer. |
+
+### Kit parts
+
+| Colour | Parts |
+|---|---|
+| Brown | base with studs and 2 pegs, torso/vest (sockets + inlay pockets), hair shell |
+| Beige | head + neck (face lines are 0.6 mm grooves: fill with a paint marker), 2 feet, 2 C-hands, name letters |
+| White | 2 arms, argyle diamonds, V-neck undershirt piece |
+| Blue | jeans (sockets + peg), headband (clips into its groove) |
+
+Assembly: feet onto the base pegs → jeans onto the feet → torso onto the jeans → head into the hair,
+then onto the neck peg → arms push into the shoulder holes → hands into the sleeves → headband clips
+into the groove → press the letters, diamonds and V-neck into their pockets (a dot of glue if loose).
+
+Pegs are D-shaped (cannot spin) or teardrop-shaped (print sideways without support). Gaps:
+pegs 0.15 mm, inlays 0.10 mm (`CL_PEG`, `CL_INLAY` at the top of the kit section). If the fit test is
+too tight or loose, change them and build again.
+
+## Build
+
+Needs Blender 4.5 or newer (tested with 5.3.1).
+
+```bash
+cd designs/photo-figurine
+blender -b --python build_figurine.py                 # everything, about 3 minutes
+blender -b --python build_figurine.py -- --no-render  # skip preview pictures, about 20 s
+blender -b --python build_figurine.py -- --no-kit     # 4-colour file only
+```
+
+Output goes to `outputs/` (not committed): the 3MF files, `kit/`, one STL per colour, the `.blend`,
+preview pictures and `validation_report.txt`. Every size and colour is a number in the PARAMETERS
+section at the top of the script.
+
+## What was checked (Dec 2026)
+
+- All 4 colour bodies and all kit parts watertight (0 non-manifold edges, 0 flipped faces,
+  0 zero-area faces). The 4 colours share faces with zero overlap; together they make one solid
+  fused to the base. Kit parts have zero overlap when assembled.
+- Opened and sliced in real **OrcaSlicer 2.4.2**: the 4-colour file loads with 4 filaments in the
+  right colours and slices to 108.04 mm (about 36 g, 521 colour changes). The brown and beige kit
+  plates slice with no warnings (brown 19 g / 2.5 h, beige 4 g / 35 min).
+- Without `Metadata/project_settings.config`, Orca loads a 3MF as "geometry only" and puts every
+  part on filament 1. The script writes that file; keep it.
+
+**Not checked yet:** nothing has been printed, so the peg and inlay fits are untested. Switching
+to a real printer profile in Orca was not tested (no printer profiles in the test install). Bambu
+Studio was not tested.
+
+## Names
+
+Customer-facing names never say "LEGO" or "Pixar" (trademarks): the styles are **Original,
+Mini-doll, Chibi, 3D Cartoon**.
+
+## Next steps (planned, not done)
+
+1. Read a figure "spec" (JSON: colours, hair, outfit pattern, face, name) instead of fixed numbers.
+2. A Claude skill that reads the customer's front/back picture, fills the spec, builds, checks the
+   renders against the picture, slices in Orca and returns the files.
+3. A hidden order page on the hub: pick a style, copy the prompt, upload the picture, choose
+   4-colour or snap kit (uses the existing order book).
+4. Chibi template (same engine, new proportions). Original and 3D Cartoon need sculpted detail that
+   this engine cannot make; plan is AI image-to-3D plus our colour split and print checks.
