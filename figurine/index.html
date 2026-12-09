@@ -35,38 +35,52 @@
         </section>
 
         <section class="step" data-step-prompts hidden>
-          <h2><span class="num">2</span> Make your two pictures in ChatGPT</h2>
+          <h2><span class="num">2</span> Make your picture in ChatGPT</h2>
           <ol class="howto">
             <li>Open <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a> and attach a clear photo of the person (face easy to see, full body if you can).</li>
-            <li>Copy <b>prompt 1</b>, paste it, and save the picture as your <b>FRONT</b>.</li>
-            <li>In the same chat, copy <b>prompt 2</b>, paste it, and save that picture as your <b>BACK</b>.</li>
+            <li>Copy the prompt below and paste it. ChatGPT makes <b>one picture</b> with the <b>front on the left</b> and the <b>back on the right</b>.</li>
+            <li>Save that picture.</li>
           </ol>
           <div class="prompt">
-            <div class="prompt-head"><b>Prompt 1 · front</b><button type="button" class="btn" data-copy="front">Copy</button></div>
-            <pre data-prompt-front></pre>
-          </div>
-          <div class="prompt">
-            <div class="prompt-head"><b>Prompt 2 · back</b><button type="button" class="btn" data-copy="back">Copy</button></div>
-            <pre data-prompt-back></pre>
+            <div class="prompt-head"><b>Your prompt</b><button type="button" class="btn" data-copy>Copy</button></div>
+            <pre data-prompt></pre>
           </div>
           <p class="muted small" data-tip></p>
         </section>
 
         <section class="step" data-step-upload hidden>
-          <h2><span class="num">3</span> Upload both pictures</h2>
-          <div class="uploads">
-            <label class="slot" data-slot="front">
-              <input type="file" accept="image/png,image/jpeg,image/webp" data-file="front" />
+          <h2><span class="num">3</span> Upload your picture</h2>
+          <div data-one>
+            <label class="slot wide" data-slot="both">
+              <input type="file" accept="image/png,image/jpeg,image/webp" data-file="both" />
               <img alt="" hidden />
-              <span class="slot-label"><b>FRONT</b><br />tap to choose</span>
-            </label>
-            <label class="slot" data-slot="back">
-              <input type="file" accept="image/png,image/jpeg,image/webp" data-file="back" />
-              <img alt="" hidden />
-              <span class="slot-label"><b>BACK</b><br />tap to choose</span>
+              <span class="slot-label"><b>Your picture</b><br />front + back side by side · tap to choose</span>
             </label>
           </div>
-          <p class="muted small">Plain white background, whole figure in the picture, front and back of the same character.</p>
+          <div data-two hidden>
+            <div class="uploads">
+              <label class="slot" data-slot="front">
+                <input type="file" accept="image/png,image/jpeg,image/webp" data-file="front" />
+                <img alt="" hidden />
+                <span class="slot-label"><b>FRONT</b><br />tap to choose</span>
+              </label>
+              <label class="slot" data-slot="back">
+                <input type="file" accept="image/png,image/jpeg,image/webp" data-file="back" />
+                <img alt="" hidden />
+                <span class="slot-label"><b>BACK</b><br />tap to choose</span>
+              </label>
+            </div>
+          </div>
+          <div class="split" data-split hidden>
+            <p class="small"><b>Check this:</b> we split your picture into the front and the back.</p>
+            <div class="uploads">
+              <figure><img data-split-front alt="Front" /><figcaption>FRONT</figcaption></figure>
+              <figure><img data-split-back alt="Back" /><figcaption>BACK</figcaption></figure>
+            </div>
+            <button type="button" class="btn" data-swap>Swap front and back</button>
+            <p class="note warn small" data-split-warn hidden>We could not find a clear gap between the two views. If the split looks wrong, ask ChatGPT for “more white space between the front and back view”, or upload two separate pictures.</p>
+          </div>
+          <p class="muted small"><a href="#" data-toggle-two>I have two separate pictures instead</a></p>
         </section>
 
         <section class="step" data-step-details hidden>

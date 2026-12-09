@@ -1,10 +1,12 @@
 # ChatGPT prompts: turn a photo into a print-ready figure picture
 
-**The prompt text lives in `/figurine.json`** (the order page at `/figurine/` builds the copy-paste
-prompts from it). Edit it there; this page explains the rules behind it.
+**The prompt text lives in `/figurine.json`** (the order page at `/figurine/` builds ONE copy-paste
+prompt per style from it: style text + the shared ending). Edit it there; this page explains the rules behind it.
 
 The customer attaches a clear photo of the person (full body if possible, face visible), pastes the
-style's front prompt into ChatGPT, then the back prompt in the same chat, and uploads both pictures. Our skill builds the coloured
+style's prompt into ChatGPT, and uploads the ONE picture it makes (front on the left, back on the
+right). The page finds the white gap, splits it into FRONT and BACK, and shows both to check (with a
+Swap button). Two separate pictures can be uploaded instead. Our skill builds the coloured
 3MF from that picture, so the picture has to follow a few rules. Every prompt asks for them.
 
 | Style | What it looks like | How we build it |
@@ -19,7 +21,7 @@ trademarks in a listing title or prompt get Etsy listings taken down.
 
 ## Rules every picture must follow (why)
 
-- **Two pictures: front, then back, same character, full body, plain white background.** The engine reads both.
+- **One picture: front on the left, back on the right, with a white gap between them.** The page splits it.
 - **Standing straight, arms slightly away from the body, feet together.** Arms touching the body
   merge into one blob; feet together sit on one base.
 - **Flat, solid colours, matte, soft even light, no strong shadows.** Shadows read as extra colours.
@@ -27,8 +29,6 @@ trademarks in a listing title or prompt get Etsy listings taken down.
   printer can show 4 colours per figure; we merge the rest. Details under 1 mm cannot print.
 - **Simple patterns only** (stripes, big diamonds, big hearts, big dots). Fine plaid will not print.
 
-## The two shared endings (already inside every prompt)
+## The shared ending (added to every style's prompt)
 
-> **Front:** Show ONLY the FRONT view: one full-body character, centred, facing the camera, on a plain white background, standing straight, feet together, arms held a little away from the body. Flat solid colours, matte finish, soft even lighting, no strong shadows, no text, no logos, no background objects. Use at most 6 colours for hair and clothes. Keep shapes chunky and simple, with no thin loose strands or tiny accessories, so it can be 3D printed.
-
-> **Back (second message, same chat):** Now show the BACK view of exactly the same character: same size, same pose, same colours, same hairstyle and outfit, full body, centred, on a plain white background. Flat solid colours, soft even lighting, no shadows, no text.
+See `promptEnding` in `/figurine.json`.

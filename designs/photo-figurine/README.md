@@ -1,7 +1,8 @@
 # Let's Make Studio: Photo Figurine (version 1, Mini-doll style)
 
-A customer picks a style on **`/figurine/`**, makes a FRONT and a BACK picture with our ChatGPT
-prompts (text in `/figurine.json`, rules in `prompts/README.md`), uploads both, and gets back a
+A customer picks a style on **`/figurine/`**, makes ONE picture (front left, back right) with our
+ChatGPT prompt (text in `/figurine.json`, rules in `prompts/README.md`), uploads it (the page splits
+it into FRONT and BACK), and gets back a
 3D-printable figurine on a named base. Orders land in the order book (`/orders/`) with both pictures;
 for now each one is built by hand with this generator (semi-automatic), then emailed. Version 1 is the
 **Mini-doll** style, made from scratch in code (Blender Python). First figure: Claire.

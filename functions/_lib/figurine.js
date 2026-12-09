@@ -1,5 +1,5 @@
-// Photo figurine orders: the customer picks a style, makes a FRONT and a BACK picture with our
-// ChatGPT prompts, and uploads both. We store the order in the same D1 orders table as the craft
+// Photo figurine orders: the customer picks a style, makes ONE picture (front on the left, back on
+// the right) with our ChatGPT prompt and uploads it; the page splits it into a FRONT and a BACK. We store the order in the same D1 orders table as the craft
 // show, so it shows up on /orders/. Pure functions so `npm test` can run them in Node.
 
 const LIMITS = { customer: 80, contact: 120, notes: 1000, name: 40, clientKey: 64 };
@@ -23,8 +23,7 @@ export function publicFigurine(cfg) {
       emoji: s.emoji,
       blurb: s.blurb,
       tip: s.tip,
-      promptFront: `${s.prompt}\n\n${cfg.promptFrontEnding}`,
-      promptBack: cfg.promptBack,
+      prompt: `${s.prompt}\n\n${cfg.promptEnding}`,
     })),
   };
 }

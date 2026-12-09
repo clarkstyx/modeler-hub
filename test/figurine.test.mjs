@@ -7,12 +7,12 @@ const cfg = JSON.parse(readFileSync(new URL('../figurine.json', import.meta.url)
 const pic = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
 const good = { style: 'mini-doll', mode: 'ams', name: 'Claire', front: pic, back: pic, customer: 'Clark', contact: 'clark@example.com' };
 
-test('every style has a prompt, and every page prompt ends with the shared print rules', () => {
+test('every style has ONE prompt asking for front and back side by side', () => {
   const pub = publicFigurine(cfg);
   assert.equal(pub.styles.length, cfg.styles.length);
   for (const s of pub.styles) {
-    assert.ok(s.promptFront.endsWith(cfg.promptFrontEnding), s.id);
-    assert.ok(s.promptBack.includes('BACK'), s.id);
+    assert.ok(s.prompt.endsWith(cfg.promptEnding), s.id);
+    assert.ok(/FRONT view on the left/.test(s.prompt) && /BACK view on the right/.test(s.prompt), s.id);
     assert.ok(['parametric', 'image-to-3d'].includes(cfg.styles.find((x) => x.id === s.id).engine), s.id);
   }
 });

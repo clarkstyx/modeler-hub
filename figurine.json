@@ -1,11 +1,9 @@
 {
-  "_comment": "Photo figurine order page (/figurine/). Prompts live here only: the page builds the copy-paste text from them. status 'hidden' = only the owner can send orders. engine: 'parametric' = designs/photo-figurine Blender generator, 'image-to-3d' = AI image-to-3D then our colour split.",
+  "_comment": "Photo figurine order page (/figurine/). Prompts live here only: the page builds ONE copy-paste prompt per style (style text + promptEnding) that makes a single picture with the front on the left and the back on the right; the page splits it. status 'hidden' = only the owner can send orders. engine: 'parametric' = designs/photo-figurine Blender generator, 'image-to-3d' = AI image-to-3D then our colour split.",
   "status": "hidden",
   "item": "Photo figurine",
   "nameMax": 12,
   "imageMaxBytes": 450000,
-  "promptFrontEnding": "Show ONLY the FRONT view: one full-body character, centred, facing the camera, on a plain white background, standing straight, feet together, arms held a little away from the body. Flat solid colours, matte finish, soft even lighting, no strong shadows, no text, no logos, no background objects. Use at most 6 colours for hair and clothes. Keep shapes chunky and simple, with no thin loose strands or tiny accessories, so it can be 3D printed.",
-  "promptBack": "Now show the BACK view of exactly the same character: same size, same pose, same colours, same hairstyle and outfit, full body, centred, on a plain white background. Flat solid colours, soft even lighting, no shadows, no text.",
   "styles": [
     {
       "id": "original",
@@ -64,5 +62,6 @@
       "fulfil": "ship"
     }
   ],
-  "afterOrder": "We check every figure by hand. You'll get a preview picture and the price by email or text before you pay."
+  "afterOrder": "We check every figure by hand. You'll get a preview picture and the price by email or text before you pay.",
+  "promptEnding": "Show the SAME character twice, side by side in ONE picture on a plain white background: the FRONT view on the left and the BACK view on the right, with a clear white gap between them. Both full body, same size, standing straight, feet together, arms held a little away from the body. Flat solid colours, matte finish, soft even lighting, no strong shadows, no text, no logos, no background objects. Use at most 6 colours for hair and clothes. Keep shapes chunky and simple, with no thin loose strands or tiny accessories, so it can be 3D printed."
 }
