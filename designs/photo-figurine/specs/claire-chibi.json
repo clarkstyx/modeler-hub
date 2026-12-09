@@ -1,0 +1,30 @@
+{
+  "style": "chibi",
+  "name": "Claire",
+  "colors": {
+    "hair": "#2B1D16",
+    "eyes": "#2B1D16",
+    "vest": "#2B1D16",
+    "base": "#2B1D16",
+    "skin": "#F1CDB0",
+    "shoes": "#F1CDB0",
+    "text": "#F1CDB0",
+    "basetop": "#F1CDB0",
+    "shirt": "#F2F2EE",
+    "sleeves": "#F2F2EE",
+    "pattern": "#F2F2EE",
+    "highlight": "#F2F2EE",
+    "pants": "#5B7FA8",
+    "headband": "#5B7FA8"
+  },
+  "hair": {
+    "length": "shoulder",
+    "part": "left",
+    "headband": true
+  },
+  "top": {
+    "vest": true,
+    "pattern": "argyle"
+  },
+  "maxColors": 4
+}

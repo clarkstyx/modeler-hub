@@ -1,4 +1,4 @@
-# Let's Make Studio: Photo Figurine (version 1, Mini-doll style)
+# Let's Make Studio: Photo Figurine (Mini-doll and Chibi styles)
 
 A customer picks a style on **`/figurine/`**, makes ONE picture (front left, back right) with our
 ChatGPT prompt (text in `/figurine.json`, rules in `prompts/README.md`), uploads it (the page splits
@@ -87,5 +87,5 @@ blender -b --python build_figurine.py -- --spec specs/example-mia.json
    files). Semi-automatic: Clark runs it per order.
 3. ~~Order page~~ done: `/figurine/` (hidden: only the owner can send orders until
    `figurine.json` says `"status": "live"`). Needs the D1 order database switched on (MANUAL.md).
-4. Chibi template (same engine, new proportions). Original and 3D Cartoon: AI image-to-3D (e.g. Meshy) from the two
+4. ~~Chibi template~~ done (`specs/claire-chibi.json`); no snap kit for Chibi yet. Original and 3D Cartoon: AI image-to-3D (e.g. Meshy) from the two
    pictures, then our colour split, name base and print checks (decided Dec 2026).

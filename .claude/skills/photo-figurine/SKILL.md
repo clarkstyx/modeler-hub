@@ -10,7 +10,7 @@ One skill for every style. Two paths:
 | Style | Path | Status |
 |---|---|---|
 | Mini-doll | **Shape engine**: `designs/photo-figurine/build_figurine.py` + a figure spec | ready |
-| Chibi | Shape engine with a chibi body template | template not built yet: tell Clark, offer Mini-doll |
+| Chibi | Shape engine, `"style": "chibi"` (big round head, arms behind the back, two-tone base) | ready (4-colour file; no snap kit yet) |
 | Original, 3D Cartoon | **AI image-to-3D** (Meshy) + our colour split, name base, checks | not built yet: see `references/image-to-3d.md` |
 
 Clark is a beginner programmer: explain in plain words, show pictures, keep replies short.
@@ -41,6 +41,7 @@ Field guide: `references/spec.md`.
 - **At most 4 colours.** Decide the merges yourself (the generator's automatic merge is only a
   fallback): keep skin and hair true; let base, name, shoes and small accents reuse another colour.
   A pattern must not share the colour it sits on, or it disappears (the build report warns).
+- Style: `mini-doll` or `chibi` (from the order). Chibi has no snap kit yet: if the order says kit, tell Clark.
 - Hair: `length` short | shoulder | long, `part` left | right (as seen from the front), `headband`.
   Top: `vest` true/false, `pattern` argyle | stripes | none.
 - Things the engine cannot do yet (skirts, hats, glasses, ponytails, pets): build the closest
@@ -73,7 +74,7 @@ same fix, propose it to Clark as a generator change.
 
 ### 6. Deliver
 Send Clark: `compare.png`, the front and three-quarter renders, the file(s) for the order's mode
-(`<name>_minidoll_4color.3mf`, or the `kit/` plates + fit test), and a ready-to-paste message for the
+(`<name>_<style>_4color.3mf`, or the `kit/` plates + fit test), and a ready-to-paste message for the
 customer: the preview pictures, what they get, the colour list per filament slot, and anything that
 differs from their picture. Prices are Clark's call: leave a `[price]` gap.
 Don't email or message the customer yourself unless Clark asks.

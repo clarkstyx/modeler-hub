@@ -31,12 +31,15 @@ Anything you leave out comes from Claire (`designs/photo-figurine/specs/claire.j
 | `colors.pants` | hex | Jeans with cuffs. |
 | `colors.shoes` | hex | Feet / socks. |
 | `colors.headband` | hex | Only with `hair.headband: true`. |
-| `colors.base` / `text` | hex | Round studded base and the raised name. |
+| `colors.base` / `text` | hex | Round base (studded for mini-doll) and the raised name. |
+| `colors.basetop` | hex | Chibi only: the lighter disc on top of the base (defaults to `base`). |
 | `hair.length` | `short` / `shoulder` / `long` | Chin bob / to the shoulders / down the back. |
 | `hair.part` | `left` / `right` | Where the side-swept fringe starts, **as seen from the front**. |
 | `hair.headband` | true / false | |
 | `top.vest` | true / false | false = plain top in the shirt colour. |
 | `top.pattern` | `argyle` / `stripes` / `none` | Stripes are not inlays in the snap kit. |
+| `style` | `mini-doll` / `chibi` | Body template. |
+| `height` | mm, default 108 | Total height; the figure (not the base) is scaled to fit exactly. |
 | `maxColors` | 1–4 | Filaments available. |
 
 ## Picking the 4 filaments

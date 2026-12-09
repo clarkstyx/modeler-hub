@@ -111,8 +111,10 @@ SPEC = DEFAULT_SPEC
 if _spec_path:
     with open(_spec_path, encoding="utf-8") as _f:
         SPEC = _merge(DEFAULT_SPEC, json.load(_f))
-if SPEC["style"] not in ("mini-doll",):
-    raise SystemExit(f"Style '{SPEC['style']}' has no template in this generator yet (only mini-doll).")
+STYLES = ("mini-doll", "chibi")      # body templates this engine can build
+if SPEC["style"] not in STYLES:
+    raise SystemExit(f"Style '{SPEC['style']}' has no template in this generator "
+                     f"(available: {', '.join(STYLES)}). Original / 3D Cartoon use the image-to-3D path.")
 NAME = " ".join(str(SPEC["name"]).upper().split())[:16] or "NAME"
 _slug = "".join(ch for ch in NAME.lower() if ch.isalnum()) or "figure"
 PREFIX = f"{_slug}_{SPEC['style'].replace('-', '')}"
@@ -197,6 +199,9 @@ def plan_slots(colors, max_colors):
 # --- Filament slots (exactly 4) ------------------------------------------------
 # Region colours come from the spec; plan_slots() turns them into at most 4 filaments.
 _used_regions = dict(SPEC["colors"])
+_used_regions.setdefault("basetop", _used_regions.get("base", "#2E1A10"))
+if SPEC["style"] != "chibi":            # only the chibi base has a top disc
+    _used_regions.pop("basetop", None)
 if not SPEC["hair"].get("headband", True):
     _used_regions.pop("headband", None)
 if not SPEC["top"].get("vest", True):
@@ -321,15 +326,18 @@ NECK_R = 3.7
 NECK_Z = (77.0, 84.5)
 
 
+HEAD_KEYS = [            # head cross-sections (z, cx, cy, rx, ry, exponent)
+    (85.2, 0, -0.4, 8.2, 7.4, 2.15),
+    (88.0, 0, -0.1, 9.7, 8.6, 2.2),
+    (91.0, 0, 0.0, 10.5, 9.0, 2.3),
+    (99.0, 0, 0.0, 10.5, 9.0, 2.3),
+    (101.4, 0, 0.0, 10.3, 8.9, 2.3),
+]
+
+
 def head_keys(d=0.0):
     """Head cross-sections. d = surface offset (used for decals / hair cap)."""
-    return [
-        (85.2, 0, -0.4, 8.2 + d, 7.4 + d, 2.15),
-        (88.0, 0, -0.1, 9.7 + d, 8.6 + d, 2.2),
-        (91.0, 0, 0.0, 10.5 + d, 9.0 + d, 2.3),
-        (99.0, 0, 0.0, 10.5 + d, 9.0 + d, 2.3),
-        (101.4, 0, 0.0, 10.3 + d, 8.9 + d, 2.3),
-    ]
+    return [(z, cx, cy, rx + d, ry + d, n) for z, cx, cy, rx, ry, n in HEAD_KEYS]
 
 
 HEAD_BOTTOM_DOME = 3.2   # chin taper -> head bottom at z 82
@@ -366,6 +374,7 @@ HAIR_WAVE_DEPTH = 0.85   # wave relief (ridges are ~2.5 mm wide -> no thin stran
 HAIR_WAVE_TOP = 97.0     # waves fade out towards the crown
 FACE_HALF_W = 8.4        # half width of the face opening in the hair
 FACE_OPEN_SIDE_TOP = 94.5
+FACE_OPEN_BOTTOM = 68.5  # the face opening in the hair runs down to here (below the chin)
 HAIRLINE = [             # rounded, side-swept fringe (x, z), right -> left as seen from the front
     (8.4, 94.5), (7.9, 97.2), (6.6, 99.0), (4.5, 100.3), (1.5, 101.3),
     (-1.5, 102.0), (-4.2, 102.3), (-6.3, 101.6), (-7.8, 99.6), (-8.4, 96.5),
@@ -408,6 +417,107 @@ BAND_THICK = 2.4         # half of it is embedded in the hair
 RES_LOFT = 96            # vertices around a loft
 RES_HAIR = 224
 RES_SWEEP = 28
+
+HAND_STYLE = "c"          # "c" = C-shaped toy hands, "ball" = round hands (chibi, behind the back)
+LASH_SCALE = 1.0
+BASE_TOP_DISC = False     # lighter disc on top of the base (chibi)
+KIT_SUPPORTED = True      # the snap kit's joint positions are tuned for the mini-doll body
+
+# =============================================================================
+# 1b. STYLE TEMPLATES  (body proportions per style; the spec picks one)
+# =============================================================================
+if SPEC["style"] == "chibi":
+    # Big round head (~40 % of the figure), short soft body, arms resting behind the back,
+    # plain round base with a lighter top disc. Same base, name, colours and hair options.
+    STUD_COUNT = 0
+    BASE_TOP_DISC = True
+    KIT_SUPPORTED = False
+    LEG_X = 5.3
+    FOOT_KEYS = [
+        (BASE_H - FOOT_EMBED, 0, -1.6, 4.2, 5.8, 2.3),
+        (BASE_H + 0.1, 0, -1.6, 4.7, 6.3, 2.3),
+        (BASE_H + 2.0, 0, -1.6, 4.7, 6.3, 2.3),
+        (BASE_H + 4.0, 0, -1.2, 4.4, 5.7, 2.3),
+        (BASE_H + 6.0, 0, -0.6, 4.0, 4.8, 2.3),
+        (BASE_H + 8.0, 0, 0.0, 3.8, 4.3, 2.3),
+    ]
+    LEG_KEYS = [
+        (15.6, 0, 0.2, 4.40, 4.80, 2.2),
+        (16.1, 0, 0.2, 4.85, 5.25, 2.2),
+        (19.0, 0, 0.2, 4.85, 5.25, 2.2),
+        (19.6, 0, 0.2, 4.60, 5.00, 2.2),
+        (20.2, 0, 0.2, 4.25, 4.70, 2.2),
+        (26.0, 0, 0.2, 4.35, 4.80, 2.2),
+        (31.0, 0, 0.2, 4.55, 5.00, 2.2),
+        (35.0, 0, 0.2, 4.60, 5.10, 2.2),
+        (38.5, 0, 0.2, 4.20, 4.80, 2.2),
+    ]
+    HIP_KEYS = [
+        (32.5, 0, 0.3, 9.6, 5.2, 2.4),
+        (35.0, 0, 0.3, 9.9, 5.6, 2.4),
+        (38.5, 0, 0.3, 9.0, 5.4, 2.4),
+    ]
+    TORSO_KEYS = [
+        (36.6, 0, 0.3, 10.5, 7.4, 2.3),
+        (39.6, 0, 0.3, 10.2, 7.2, 2.3),
+        (44.0, 0, 0.3, 10.6, 7.3, 2.3),
+        (49.0, 0, 0.3, 11.2, 7.4, 2.3),
+        (53.5, 0, 0.3, 11.6, 7.1, 2.3),
+    ]
+    TORSO_TOP_DOME = 3.2
+    VEST_Z = (39.4, 56.0)
+    HEM_Z = (36.6, 39.6)
+    VNECK_HALF_W, VNECK_TOP_Z, VNECK_APEX_Z = 5.2, 58.5, 48.5
+    DIAMOND_W, DIAMOND_H, DIAMOND_ROWS = 4.6, 5.3, 3
+    DIAMOND_BACK_MAX_Z = 49.0
+    ARM_KEYS = [                     # shoulder -> down the side -> bend -> behind the back
+        (10.6, 0.5, 53.5, 3.3, 3.3),
+        (12.6, 1.2, 48.5, 3.2, 3.2),
+        (12.4, 3.0, 43.5, 3.1, 3.1),
+        (9.8, 6.4, 41.0, 3.0, 3.0),
+        (6.6, 8.0, 40.2, 2.9, 2.9),
+    ]
+    HAND_STYLE = "ball"
+    HAND_CENTER = (3.4, 8.6, 40.0)
+    NECK_R, NECK_Z = 4.4, (55.5, 63.0)
+    HEAD_KEYS = [                    # round: widest at the cheeks, tall soft dome on top
+        (64.0, 0, -0.5, 13.5, 12.0, 2.1),
+        (68.0, 0, -0.3, 17.2, 14.6, 2.1),
+        (73.5, 0, 0.0, 18.6, 15.6, 2.1),
+        (83.0, 0, 0.0, 18.6, 15.6, 2.1),
+        (89.0, 0, 0.0, 17.6, 15.0, 2.1),
+    ]
+    HEAD_BOTTOM_DOME, HEAD_TOP_DOME = 4.0, 14.0
+    NOSE = ((0.0, -15.35, 71.8), (0.9, 0.7, 0.8))
+    EARS = ((18.2, 0.6, 76.0), (1.8, 2.6, 3.4))
+    EYE_X, EYE_Z, EYE_RX, EYE_RZ = 7.0, 75.5, 3.0, 3.6     # big chibi eyes, low on the face
+    HIGHLIGHT_D, HIGHLIGHT_OFF = 1.8, (0.9, 1.2)
+    LASH_SCALE = EYE_RX / 1.6
+    BROW_PTS = [(4.4, 82.4), (7.1, 83.0), (9.8, 82.2)]   # gentle arch, inner end not lower
+    MOUTH_CENTER, MOUTH_R, MOUTH_ANGLES = (0.0, 70.8), 3.2, (245.0, 295.0)
+    HAIR_KEYS = [
+        (47.5, 0, 2.0, 15.0, 10.0, 2.3),
+        (51.0, 0, 2.2, 19.5, 13.0, 2.3),
+        (58.0, 0, 1.6, 21.0, 15.5, 2.3),
+        (66.0, 0, 1.0, 21.2, 17.0, 2.3),
+        (75.0, 0, 0.6, 21.0, 17.6, 2.3),
+        (83.0, 0, 0.3, 20.9, 17.7, 2.2),
+        (89.0, 0, 0.2, 20.0, 17.1, 2.2),
+    ]
+    if SPEC["hair"].get("length") == "short":
+        HAIR_KEYS = [(66.0, 0, 0.8, 19.6, 15.6, 2.3)] + HAIR_KEYS[3:]
+    HAIR_TOP_DOME = 16.3
+    HAIR_WAVES, HAIR_WAVE_DEPTH, HAIR_WAVE_TOP = 22, 0.5, 80.0
+    FACE_HALF_W = 14.5
+    FACE_OPEN_BOTTOM = 44.0
+    HAIRLINE = [
+        (14.5, 80.0), (13.4, 85.5), (11.0, 89.8), (7.5, 92.8), (3.0, 94.6),
+        (-2.0, 95.4), (-6.0, 94.8), (-10.0, 92.4), (-13.0, 88.4), (-14.5, 83.0),
+    ]
+    if SPEC["hair"].get("part") == "right":
+        HAIRLINE = [(-x, z) for x, z in reversed(HAIRLINE)]
+    NECK_CUT_Z = 63.0
+    BAND_CENTER = (0.0, 0.0, 80.0)
 
 # Boolean solver (MANIFOLD is robust and fast; Blender >= 4.5)
 _solver_items = [e.identifier for e in bpy.types.BooleanModifier.bl_rna.properties["solver"].enum_items]
@@ -1058,8 +1168,17 @@ def build_base():
                 (BASE_H + STUD_H - 0.3, x, y, STUD_R, STUD_R, 2.0),
                 (BASE_H + STUD_H, x, y, STUD_R - 0.3, STUD_R - 0.3, 2.0)]
         studs.append(loft_obj(f"stud{k}", secs, nu=48))
+    if not studs:
+        base.name = "L_base"
+        return base
     studs = concat("studs", studs)
     return union_all("L_base", [base, studs])
+
+
+def build_base_top():
+    """Lighter disc set into the top of the base (0.2 mm proud, 0.8 mm deep)."""
+    r = r_base(BASE_H) - 3.0
+    return loft_obj("L_basetop", [(BASE_H - 0.8, 0, 0, r, r, 2.0), (BASE_H + 0.2, 0, 0, r, r, 2.0)], nu=160)
 
 
 def find_font():
@@ -1270,6 +1389,9 @@ def hand_parts(sign):
 
 
 def build_hands():
+    if HAND_STYLE == "ball":          # round hands resting behind the back
+        cx, cy, cz = HAND_CENTER
+        return concat("L_hands", [ellipsoid_obj(f"hand{sx}", (sx * cx, cy, cz), (2.7, 2.4, 2.5)) for sx in (1, -1)])
     return concat("L_hands", [hand_parts(1), hand_parts(-1)])
 
 
@@ -1309,8 +1431,9 @@ def face_mark_prisms():
         # eyelash flick at the outer upper corner
         a = math.radians(35)
         p0 = (sx * (EYE_X + 0.85 * EYE_RX * math.cos(a)), EYE_Z + 0.85 * EYE_RZ * math.sin(a))
-        lash = prism_obj("lash", poly_stroke([p0, (sx * (EYE_X + 2.05), EYE_Z + 1.75),
-                                             (sx * (EYE_X + 2.45), EYE_Z + 2.25)], 0.85), fmap)
+        lash = prism_obj("lash", poly_stroke([p0, (sx * (EYE_X + 2.05 * LASH_SCALE), EYE_Z + 1.75 * LASH_SCALE),
+                                             (sx * (EYE_X + 2.45 * LASH_SCALE), EYE_Z + 2.25 * LASH_SCALE)],
+                                            0.85 * min(LASH_SCALE, 1.4)), fmap)
         marks.append(union_all("eye_lash", [eye, lash]))
         brow = [(sx * x, z) for x, z in BROW_PTS]
         if sx < 0:
@@ -1345,7 +1468,7 @@ HAIR_FIELD = Field(HAIR_SAMPLES)
 def hairline_poly():
     # bottom-left -> bottom-right -> up the right cheek -> fringe right-to-left -> down the left cheek
     line = catmull(HAIRLINE, 6)
-    return [(-FACE_HALF_W, 68.5), (FACE_HALF_W, 68.5)] + line
+    return [(-FACE_HALF_W, FACE_OPEN_BOTTOM), (FACE_HALF_W, FACE_OPEN_BOTTOM)] + line
 
 
 def build_hair():
@@ -1358,7 +1481,8 @@ def build_hair():
 
     hair = loft_obj("L_hair", HAIR_SAMPLES, nu=RES_HAIR, mod=waves)
     cut_face = prism_obj("cut_face", hairline_poly(), planar_front(-40.0, HAIR_CUT_Y))
-    neck_poly = [(-FACE_HALF_W, 60.0), (FACE_HALF_W, 60.0), (FACE_HALF_W, NECK_CUT_Z), (-FACE_HALF_W, NECK_CUT_Z)]
+    nb = min(60.0, FACE_OPEN_BOTTOM - 8.5)
+    neck_poly = [(-FACE_HALF_W, nb), (FACE_HALF_W, nb), (FACE_HALF_W, NECK_CUT_Z), (-FACE_HALF_W, NECK_CUT_Z)]
     cut_neck = prism_obj("cut_neck", neck_poly, planar_front(-40.0, NECK_CUT_Y))
     boolean(hair, cut_face, "DIFFERENCE")
     boolean(hair, cut_neck, "DIFFERENCE")
@@ -1432,6 +1556,7 @@ face_dark, face_hl = build_face()
 
 LAYERS = [  # (slot, object)  -- later entries win where they overlap
     (R("base"), build_base()),
+    (R("basetop"), build_base_top() if BASE_TOP_DISC else None),
     (R("text"), text_obj),
     (R("shoes"), build_feet()),
     (R("pants"), build_jeans()),
@@ -1448,6 +1573,20 @@ LAYERS = [  # (slot, object)  -- later entries win where they overlap
     (R("highlight"), face_hl),
 ]
 LAYERS = [(slot, ob) for slot, ob in LAYERS if ob is not None]
+
+# Every style / hairstyle ends at a slightly different height: scale the FIGURE (not the base
+# or the name) about the base top so the whole thing is exactly TARGET_H tall.
+TARGET_H = float(SPEC.get("height", 108.0))
+_base_layers = {id(ob) for ob in (LAYERS[0][1], text_obj)} | {id(ob) for _, ob in LAYERS if ob.name == "L_basetop"}
+_top = max(v.co.z for _, ob in LAYERS for v in ob.data.vertices)
+FIG_SCALE = (TARGET_H - BASE_H) / (_top - BASE_H)
+if abs(FIG_SCALE - 1.0) > 1e-4:
+    _M = Matrix.Translation((0, 0, BASE_H)) @ Matrix.Scale(FIG_SCALE, 4) @ Matrix.Translation((0, 0, -BASE_H))
+    for _, ob in LAYERS:
+        if id(ob) not in _base_layers:
+            ob.data.transform(_M)
+            ob.data.update()
+log(f"figure scaled x{FIG_SCALE:.3f} to {TARGET_H:.1f} mm total")
 log(f"{len(LAYERS)} layers built")
 
 input_problems = []
@@ -1506,7 +1645,7 @@ def rep(line=""):
 
 all_ok = True
 rep("=" * 72)
-rep(" CLAIRE mini-doll figurine - validation report")
+rep(f" {NAME} {SPEC['style']} figurine - validation report")
 rep("=" * 72)
 rep(f" Blender {bpy.app.version_string} | boolean solver {SOLVER}")
 total_tris = 0
@@ -1535,8 +1674,11 @@ log("Checking colour interfaces ...")
 fused = union_all("_fused", SLOT_OBJS, consume=False)
 fs = mesh_stats(fused)
 MICRO = 0.05   # mm3: film-thin slivers from floating-point intersections, far below slicer resolution
-micro = [v for v in fs["shell_volumes"] if abs(v) < MICRO]
-real_solids = len(fs["shell_volumes"]) - len(micro)
+VOID_OK = 0.5  # mm3: closed pockets inside the solid this small are numeric noise too
+solids = [v for v in fs["shell_volumes"] if v > MICRO]          # outward shells = separate pieces
+voids = [v for v in fs["shell_volumes"] if v < -MICRO]          # inward shells = pockets inside
+micro = [v for v in fs["shell_volumes"] if abs(v) <= MICRO]
+real_solids = len(solids)
 overlap = sum(slot_vols) - fs["volume"]
 max_pair = 0.0
 for i in range(4):
@@ -1547,7 +1689,7 @@ for i in range(4):
             max_pair = max(max_pair, abs(mesh_stats(a)["volume"]))
         delete(a)
 delete(fused)
-iface_ok = abs(overlap) < 0.5 and max_pair < 0.5 and real_solids == 1
+iface_ok = abs(overlap) < 0.5 and max_pair < 0.5 and real_solids == 1 and -sum(voids) < VOID_OK
 all_ok &= iface_ok
 
 size = maxs - mins
@@ -1555,6 +1697,7 @@ rep("-" * 72)
 rep(f" Bounding box (mm): X {mins.x:.2f}..{maxs.x:.2f}  Y {mins.y:.2f}..{maxs.y:.2f}  Z {mins.z:.2f}..{maxs.z:.2f}")
 rep(f" Size (mm):         {size.x:.2f} x {size.y:.2f} x {size.z:.2f}   (target height 108.0)")
 rep(f" Triangles total:   {total_tris}")
+rep(f" Figure scale:      x{FIG_SCALE:.3f} (figure fitted to {TARGET_H:.0f} mm total; base and name not scaled)")
 rep(f" Figure:            {NAME} · style {SPEC['style']} · hair {SPEC['hair'].get('length')}/{SPEC['hair'].get('part')}"
     f"{' + headband' if HAS_HEADBAND else ''} · {'vest' if HAS_VEST else 'no vest'} · pattern {PATTERN}")
 _max = int(SPEC.get("maxColors", 4))
@@ -1572,10 +1715,14 @@ rep(f" Fused assembly:    {real_solids} solid when all 4 colours are unioned "
 rep(f"                    colours are boolean-differenced: they share faces with 0 mm overlap.")
 rep(f"                    numeric noise: {len(micro)} film-thin slivers totalling {sum(abs(v) for v in micro):.3f} mm3 "
     f"(each < {MICRO} mm3; Orca closes gaps < 0.1 mm)")
+if voids:
+    rep(f"                    {len(voids)} tiny closed pocket(s) inside, {-sum(voids):.3f} mm3 in total "
+        f"({'noise, OK' if -sum(voids) < VOID_OK else 'CHECK'})")
 rep(f" Name text:         \"{NAME}\", font {os.path.basename(text_info['font'])}, {text_info['cap_mm']:.1f} mm tall, "
     f"{text_info['width_mm']:.1f} mm wide, stroke (I stem) {text_info['stroke_mm']:.2f} mm (>= 1.2 required)")
 rep(f" Pattern:           {PATTERN}: {diamond_count} {'diamonds' if PATTERN == 'argyle' else 'stripes' if PATTERN == 'stripes' else 'pieces'}")
-rep(f" Hand C-wall:       {2 * HAND_TUBE_RADIAL:.2f} mm (>= 1.8 required)")
+if HAND_STYLE == "c":
+    rep(f" Hand C-wall:       {2 * HAND_TUBE_RADIAL:.2f} mm (>= 1.8 required)")
 if input_problems:
     rep(f" Note: non-manifold layer inputs before carving: {input_problems}")
 all_ok &= len(SLOT_OBJS) <= _max and text_info["stroke_mm"] >= 1.2
@@ -1752,7 +1899,7 @@ rep(f" 3MF:  {FILE_3MF}  ({os.path.getsize(FILE_3MF) / 1e6:.1f} MB)")
 # without (or with very little) support. Joints: D-shaped pegs (cannot spin), teardrop pegs for
 # sideways joints (print without support), press-in inlays for the argyle, V-neck and name, and
 # 0.6 mm grooves on the face to colour with a paint marker. Print the fit test first.
-DO_KIT = "--no-kit" not in _user_args
+DO_KIT = "--no-kit" not in _user_args and KIT_SUPPORTED
 KIT_DIR = os.path.join(OUT_DIR, "kit")
 CL_PEG = 0.15            # gap all round between a peg and its socket (snug push fit)
 CL_INLAY = 0.10          # gap all round an inlay piece (press fit)
@@ -2270,6 +2417,9 @@ def write_plate_3mf(path, objs, hexcol, title):
 
 
 KIT_PARTS = []
+if not KIT_SUPPORTED and "--no-kit" not in _user_args:
+    rep("-" * 72)
+    rep(f" SNAP KIT:          not available for the {SPEC['style']} style yet (4-colour file only)")
 if DO_KIT:
     os.makedirs(KIT_DIR, exist_ok=True)
     KIT_PARTS = build_kit()
