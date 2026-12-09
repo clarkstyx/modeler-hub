@@ -1,7 +1,7 @@
 # ChatGPT prompts: turn a photo into a print-ready figure picture
 
-The customer attaches a clear photo of the person (full body if possible, face visible), pastes one
-of these prompts into ChatGPT, and uploads the picture ChatGPT makes. Our skill builds the coloured
+The customer attaches a clear photo of the person (full body if possible, face visible), pastes the
+style's front prompt into ChatGPT, then the back prompt in the same chat, and uploads both pictures. Our skill builds the coloured
 3MF from that picture, so the picture has to follow a few rules. Every prompt asks for them.
 
 | Style | File | What it looks like | How we build it |
@@ -16,7 +16,7 @@ trademarks in a listing title or prompt get Etsy listings taken down.
 
 ## Rules every picture must follow (why)
 
-- **Front and back side by side, full body, plain white background.** The skill reads both sides.
+- **Two pictures: front, then back, same character, full body, plain white background.** The engine reads both.
 - **Standing straight, arms slightly away from the body, feet together.** Arms touching the body
   merge into one blob; feet together sit on one base.
 - **Flat, solid colours, matte, soft even light, no strong shadows.** Shadows read as extra colours.
@@ -24,10 +24,8 @@ trademarks in a listing title or prompt get Etsy listings taken down.
   printer can show 4 colours per figure; we merge the rest. Details under 1 mm cannot print.
 - **Simple patterns only** (stripes, big diamonds, big hearts, big dots). Fine plaid will not print.
 
-## The shared ending (already inside every prompt)
+## The two shared endings (already inside every prompt)
 
-> Show the SAME character twice, side by side on one plain white background: front view on the left,
-> back view on the right, both full body, same size, standing straight, feet together, arms held a
-> little away from the body. Flat solid colours, matte finish, soft even lighting, no strong shadows,
-> no text, no logos, no background objects. Use at most 6 colours for hair and clothes. Keep shapes
-> chunky and simple, with no thin loose strands or tiny accessories, so it can be 3D printed.
+> **Front:** Show ONLY the FRONT view: one full-body character, centred, facing the camera, on a plain white background, standing straight, feet together, arms held a little away from the body. Flat solid colours, matte finish, soft even lighting, no strong shadows, no text, no logos, no background objects. Use at most 6 colours for hair and clothes. Keep shapes chunky and simple, with no thin loose strands or tiny accessories, so it can be 3D printed.
+
+> **Back (second message, same chat):** Now show the BACK view of exactly the same character: same size, same pose, same colours, same hairstyle and outfit, full body, centred, on a plain white background. Flat solid colours, soft even lighting, no shadows, no text.
