@@ -1,0 +1,67 @@
+{
+  "_comment": "Photo figurine order page (/figurine/). Prompts live here only: the page builds ONE copy-paste prompt per style (style text + promptEnding) that makes a single picture with the front on the left and the back on the right; the page splits it. status 'hidden' = only the owner can send orders. engine: 'parametric' = designs/photo-figurine Blender generator, 'image-to-3d' = AI image-to-3D then our colour split.",
+  "status": "hidden",
+  "item": "Photo figurine",
+  "nameMax": 12,
+  "imageMaxBytes": 450000,
+  "styles": [
+    {
+      "id": "original",
+      "label": "Original",
+      "emoji": "🧑",
+      "blurb": "A friendly collectible figure that looks like the person.",
+      "engine": "image-to-3d",
+      "prompt": "Turn the person in the attached photo into a friendly collectible figurine that looks like them: natural proportions with a slightly larger head, their real face shape, hairstyle, hair colour and outfit, simplified into smooth sculpted shapes like a painted resin figure. Keep the face recognisable but simple: clear eyes, eyebrows and smile, no wrinkles or fine skin texture. Hands held together behind the back, so the arms rest against the body.",
+      "tip": "use a sharp, well-lit photo where the face is easy to see."
+    },
+    {
+      "id": "mini-doll",
+      "label": "Mini-doll",
+      "emoji": "🧸",
+      "blurb": "Slim toy mini-doll with C-hands on a studded name base.",
+      "engine": "parametric",
+      "prompt": "Turn the person in the attached photo into a slim toy mini-doll figure: a smooth rounded head with big friendly dark eyes, small eyebrows and a gentle smile, a small nose bump, a slim body with softly rounded shoulders, slim arms with simple C-shaped toy hands, slim legs, and small rounded feet. Keep their hairstyle, hair colour and outfit, simplified into smooth chunky shapes, like a moulded plastic toy. Arms held a little away from the body, with the C-shaped toy hands showing.",
+      "tip": "keep the hairstyle and outfit you want on the figure; a headband, simple pattern (stripes, big diamonds) or one bold top colour works great."
+    },
+    {
+      "id": "chibi",
+      "label": "Chibi",
+      "emoji": "🍡",
+      "blurb": "Big round head, tiny body, extra cute.",
+      "engine": "parametric",
+      "prompt": "Turn the person in the attached photo into a cute chibi collectible figure: a very big round head (about one third of the whole height), large friendly eyes, a small smile, a small soft body, short rounded arms and legs, and chunky rounded shoes. Keep their hairstyle, hair colour and outfit, simplified into big smooth shapes, like a soft vinyl toy. Hands held together behind the back, so the arms rest against the body.",
+      "tip": "chibi works best with bold hair shapes and one or two outfit colours."
+    },
+    {
+      "id": "3d-cartoon",
+      "label": "3D Cartoon",
+      "emoji": "🎬",
+      "blurb": "Big eyes and soft shapes, like an animated movie.",
+      "engine": "image-to-3d",
+      "prompt": "Turn the person in the attached photo into a 3D animated movie character: big expressive eyes, soft rounded features, a slightly larger head, smooth stylised hair in a few big clumps, and their outfit simplified into clean shapes, like a character from a family animated film. Hands held together behind the back, so the arms rest against the body.",
+      "tip": "big hair clumps print much better than many thin strands."
+    }
+  ],
+  "printModes": [
+    {
+      "id": "ams",
+      "label": "4-colour 3MF file",
+      "blurb": "For a multi-colour printer (AMS). Colours already assigned.",
+      "fulfil": "digital"
+    },
+    {
+      "id": "kit",
+      "label": "Snap-kit files",
+      "blurb": "For any single-colour printer: print each colour, then peg it together.",
+      "fulfil": "digital"
+    },
+    {
+      "id": "printed",
+      "label": "We print it for you",
+      "blurb": "Printed, assembled and shipped or picked up in Regina.",
+      "fulfil": "ship"
+    }
+  ],
+  "afterOrder": "We check every figure by hand. You'll get a preview picture and the price by email or text before you pay.",
+  "promptEnding": "Show the SAME character twice, side by side in ONE picture on a plain white background: the FRONT view on the left and the BACK view on the right, with a clear white gap between them. Both full body, same size, standing straight with feet together, on nothing (no base, no stand, no floor). Flat solid colours, matte finish, soft even lighting, no strong shadows, no text, no logos, no background objects. Use at most 6 colours for hair and clothes. Keep shapes chunky and simple, with no thin loose strands or tiny accessories, so it can be 3D printed."
+}

@@ -71,7 +71,7 @@ function card(o) {
   const pay = o.payment_status === 'paid' ? `paid ${PAY_LABEL[o.payment_method] || ''} ${money(o.amount_received)}` : o.payment_status;
   el.innerHTML = `
     <div class="head"><span class="num">${o.number}</span><span class="status ${o.payment_status}">${esc(pay)}</span><span class="status ${o.production_status}">${o.production_status}</span><span class="when">${when(o.created_at)}</span></div>
-    <div class="what"><b>${esc(o.item)}</b> · ${esc(o.option)} × ${o.qty} · <b>${money(o.total_cad)}</b> · ${o.fulfil === 'ship' ? 'ship (quote shipping)' : 'pickup'}</div>
+    <div class="what"><b>${esc(o.item)}</b> · ${esc(o.option)} × ${o.qty} · <b>${money(o.total_cad)}</b> · ${o.fulfil === 'ship' ? 'ship (quote shipping)' : o.fulfil === 'digital' ? 'digital files (email)' : 'pickup'}</div>
     <div class="who"><span>${esc(o.customer)}</span><span>${contactLink(o.contact)}</span></div>
     ${o.notes ? `<div class="notes">${esc(o.notes)}</div>` : ''}
     <div class="meta">${o.paid_at ? `<span>paid ${when(o.paid_at)}</span>` : ''}${o.status_changed_at ? `<span>status ${when(o.status_changed_at)}</span>` : ''}${o.due_date ? `<span>due ${o.due_date}</span>` : ''}${o.shot_status !== 'saved' ? '<span>no preview picture</span>' : ''}${o.modeler_sha ? `<span>modeler ${o.modeler_sha}</span>` : ''}</div>
@@ -127,6 +127,16 @@ async function toggleDetail(o, el) {
     const { order: full } = await api(`/api/orders/${o.id}`);
     d.innerHTML = '';
     if (full.screenshot) { const img = document.createElement('img'); img.src = full.screenshot; img.alt = 'Customer preview'; d.appendChild(img); }
+    // Photo figurine orders carry a second (BACK) picture inside the settings
+    try {
+      const st = full.settings ? JSON.parse(full.settings) : null;
+      if (st?.kind === 'photo-figurine' && typeof st.back === 'string' && st.back.startsWith('data:image/')) {
+        const img = document.createElement('img'); img.src = st.back; img.alt = 'Customer back picture'; d.appendChild(img);
+        const info = document.createElement('div'); info.className = 'meta';
+        info.textContent = `Figurine: style ${st.style} (${st.engine}) · ${st.mode} · base name "${st.name}"`;
+        d.appendChild(info);
+      }
+    } catch { /* settings from other modelers are not figurine JSON */ }
     const links = document.createElement('div');
     links.className = 'links';
     if (full.page_url) links.innerHTML += `<a class="btn" href="${esc(full.page_url)}" target="_blank" rel="noopener">Open the modeler page</a>`;
