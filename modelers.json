@@ -254,6 +254,16 @@
       "makerworld": ""
     },
     {
+      "id": "card-stand",
+      "name": "Card Stand",
+      "path": "modelers/card-stand",
+      "tagline": "A phone stand the size of a bank card: lives in your wallet, prints flat in one piece, four angles, your name on it.",
+      "category": "Keychains",
+      "tier": "maker",
+      "status": "live",
+      "makerworld": ""
+    },
+    {
       "id": "rubber-spinner",
       "new": true,
       "name": "Rubber Spinner",
