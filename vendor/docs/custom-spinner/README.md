@@ -1,50 +1,29 @@
-# Custom Spinner
+# Custom Sports Ball Gimbal Spinner & Clicker (`custom-spinner`)
 
-A parametric **keychain spinner** with your own image on it. Upload a logo or picture and the
-modeler splits it into print colours and inlays it in the face plates. You get a multi-colour 3MF
-with all the parts:
+Parametric web modeler and CLI generator for **multi-axis Sports Ball Gimbal Spinners** and **Cherry MX Mechanical Keyswitch Clickers** (American Football, Basketball, Baseball, Soccer, Pickleball, Golf, Tennis, and Volleyball).
 
-- **Outer ring** with the keyring loop and two cone sockets
-- **Inner ring** that spins on two cone pins
-- **Face plate ×2**, one snapped into each side of the inner ring, both showing your image (or a
-  plain back)
+## Features
+- **8 Sports Balls**: American Football (prolate spheroid with curved nose/tail stripes and selectable stitch styles `Option A` / `Option B` / `Option C`), Basketball, Baseball, Soccer, Pickleball, Golf, Tennis, and Volleyball.
+- **2 Gimbal Ring Shapes for Football**:
+  - **Football-Shaped (Prolate Oval)**: Spins 360° along the longitudinal spiral-pass axis + tilts inside the outer football ring.
+  - **Circular Gimbal Rings**: Tumbles 360° end-over-end in two axes.
+- **4 Mechanism Modes**:
+  - `dualGimbal`: Outer Ring + Inner Ring + 2 Snap-Fit Ball Half-Caps.
+  - `singleSpiral`: Single Ring + 2 Snap-Fit Ball Half-Caps.
+  - `printInPlace`: 1-Piece Print-in-Place Gimbal Spinner.
+  - `clicker`: Mechanical Keyswitch Housing (`14 × 14 mm` Cherry MX socket) + Sport Ball Cap.
+- **Custom Name / Jersey Number** ("Name on"): inlaid on the back of the ball, as raised letters wrapped around the bottom of the outer ring (clear of the pivots and keyring; the only ring in `singleSpiral`), or both — e.g. the number on the ball and the full name on the ring. Ring letters can be the ring colour (one filament) or the accent colour (a second filament slot in the 3MF). Long names shrink to fit, with a warning under 3 mm tall.
+- **Support-Free, Lightweight Printability (`0.40 mm` Nozzle / `0.20 mm` Layer Height)**:
+  - `1.50 mm` radial clearance between Inner Ring and Outer Ring with `45°` conical pivot pins & sockets.
+  - `4` vertical `45°`-beveled guide ribs (`0°, 90°, 180°, 270°`) + `8` snap dimple bumps (`45°, 135°, 225°, 315°`) inside the Inner Ring mating with `4` sloped guide notches + `4` snap dimple indents on each ball half-cap.
+  - Hollowed thin-walled shell underside (`~1.6 mm` wall) + `0.48 mm` color veneer so balls print fast and light with zero supports.
 
-The geometry is rebuilt from Clark's proven test print, so the parts fit the same way. See
-[docs/DESIGN.md](docs/DESIGN.md) for the measurements.
-
-## Quick start
+## Quick Start
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run dev       # Start interactive 3D web modeler
+npm test          # Run watertightness & printability test suite
+npm run export    # Export all .3mf and .stl variants to out/spinners/
+npm run check     # Typecheck + test + production build
 ```
-
-1. Choose an image (PNG, JPG, WebP or SVG), or try the sample arrow badge.
-2. Check the colours. Remove any background colour that was not removed automatically.
-3. Set the artwork size, rotation and part colours.
-4. Download the 3MF and open it in Bambu Studio or OrcaSlicer. The filaments are pre-assigned.
-
-**Best results:** a clean logo or drawing with flat colours (PNG with a transparent or plain
-background). Photos work in Photo mode but look posterised.
-
-## Printing and assembly
-
-- Print the face plates as they come: face-down, so the colours are the first layers.
-- Press a face plate into each side of the inner ring until it clicks (the key slots line up with
-  the ribs inside the ring, so it goes in four ways: pick the one where the image is upright).
-- Squeeze the outer ring into an oval and pop the inner ring's pins into the sockets.
-- If the plates are too tight, raise **Plate fit**; if the spinner is stiff, raise **Pin gap**.
-
-## Commands
-
-| Command                                  | What it does                                                   |
-| ---------------------------------------- | -------------------------------------------------------------- |
-| `npm run dev`                            | Development server                                             |
-| `npm run build`                          | Typecheck and production build into `dist/`                    |
-| `npm test`                               | Geometry, fit and export tests (Vitest)                        |
-| `npm run check`                          | Lint + typecheck + tests + build                               |
-| `npm run sample`                         | Headless sample to `examples/output/` (`-- path/to/image.png`) |
-| `python3 scripts/verify_3mf.py file.3mf` | Strict 3MF check with lib3mf and trimesh                       |
-
-> Uploaded artwork is the responsibility of the user. Make sure you have the rights to reproduce
-> any artwork, logos or trademarks.

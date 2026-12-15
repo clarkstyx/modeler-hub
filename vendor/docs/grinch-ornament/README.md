@@ -43,6 +43,14 @@ All poses share one scale (the pictures share their framing), so the heads come 
 
 Follow `.claude/skills/add-grinch-pose/SKILL.md`: record the picture's crop row in `docs/references/grinch/poses.json`, trace it with `scripts/trace_figure.py` (`regen` rebuilds every pose from that file), register the module in `src/characters/grinch/poses/index.ts`, add the id to `POSE_IDS` in `schema.ts`, run the tests (every pose is checked for printability, four colours and a centred hanger), screenshot, ship.
 
+## Claude artifact
+
+The app is published as a private Claude artifact (`https://claude.ai/artifact/XeyBefgPmPg6kz9ypVFrJp`). It is the production build (`npm run build`, relative paths via `base: './'`) with the CSS inlined into the page and the JS, WASM and font published beside it, plus the `downloads` capability. The viewer only saves certain file types, so there 3MF and STL exports arrive inside a `.zip` (`src/app/download.ts`); SVG, JSON and the zip of parts save as they are.
+
 ## Before printing
 
 In OrcaSlicer / Bambu Studio, answer **Yes** to "load as a single object with multiple parts", then map the four materials (dark, green, red, white) to filaments. The Print tab lists every part with its slot and colour and blocks export while a design has a blocking warning.
+
+## Etsy kit
+
+`npm run kit` writes the download files for every pose (blank rounded-box nameplate) to `etsy-kit/`: pre-coloured Bambu Studio / OrcaSlicer projects (via `scripts/bambu_project.py`) and STL packs. The customer guide PDF, its sources and the test report are in `docs/customer-guide/`.

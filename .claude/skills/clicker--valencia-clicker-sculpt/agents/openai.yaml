@@ -1,0 +1,14 @@
+interface:
+  display_name: Valencia Clicker Sculpting
+  short_description: Design printable modular clicker endcaps and 3MFs
+  default_prompt: Use $valencia-clicker-sculpt to design safe, support-free modular
+    clicker endcaps with a 4-colour 3MF.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

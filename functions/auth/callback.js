@@ -10,6 +10,7 @@
 //   SESSION_SECRET, SITE_URL
 
 import { COOKIE, cookieHeader, readCookie, signSession } from '../_lib/session.js';
+import { isOwnerEmail } from '../_lib/access.js';
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -63,10 +64,10 @@ export async function onRequestGet({ request, env }) {
   let level = 0;
   if (cents >= sellerMin) level = 2;
   else if (cents >= makerMin) level = 1;
-  const owners = (env.OWNER_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (email && owners.includes(email.toLowerCase())) level = 2;
+  const owner = isOwnerEmail(email, env);
+  if (owner) level = 2;
 
-  const token = await signSession({ sub: user.id, name, email, level, status, cents }, env.SESSION_SECRET);
+  const token = await signSession({ sub: user.id, name, email, level, status, cents, ...(owner ? { owner: true } : {}) }, env.SESSION_SECRET);
   const headers = new Headers({ Location: new URL(level > 0 ? next : '/login/?error=notier', url.origin).toString() });
   headers.append('Set-Cookie', cookieHeader(COOKIE, token));
   headers.append('Set-Cookie', cookieHeader('mh_state', '', { maxAge: 0 }));

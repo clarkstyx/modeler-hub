@@ -9,6 +9,9 @@ Design personalized 3D-printable name keychains in your browser, then export a *
 | File | What it is |
 |---|---|
 | `src/KeychainModeler.jsx` | The web app — a React + three.js component that builds the keychain live and exports 3MF / STL |
+| `src/keychain.js` | The keychain geometry (`buildKeychainParts`), shared by the live preview and batch export |
+| `src/batch.js` | Batch export: name list / order CSV → plates → 3MF per plate + ZIP with `manifest.csv` |
+| `test/batch-test.mjs` | Headless tests for the geometry and batch export (`npm test`) |
 | `keychainv2.scad` | **v2.1** — the standalone parametric OpenSCAD model with Customizer controls, for MakerWorld (`keychainv2.txt` is an identical copy for sharing) |
 | `keychain.scad` | v1 of the OpenSCAD model, kept for reference |
 | `waltograph42.ttf` | The Disney-style script font, bundled for the MakerWorld upload |
@@ -19,7 +22,7 @@ The web app is the source of truth; the SCAD mirrors its features.
 
 - **Any name or word**, with adjustable size and **auto-fit** so text always fills the base.
 - **SVG logo or symbol** — upload your own, place it **before or after** the text, with its own size, thickness, gap, and **separate color**.
-- **Fonts** — built-in three.js fonts plus 35+ free Google Fonts (cartoon, script, bold, marker, pixel, horror). The SCAD also lists MakerWorld's built-in font set.
+- **Fonts** — built-in three.js fonts plus 24 free Google Fonts (cartoon, script, bold, marker, pixel, horror) and Waltograph, all bundled with the app (`src/fonts.js`), so text works offline and no CDN is needed. The SCAD also lists MakerWorld's built-in font set.
 - **Three base styles:**
   - **Tag / Plate** — rounded rectangle.
   - **Outline** — a *flat* backing that follows only the outer silhouette of the whole word (and logo), letters merged, via real 2D polygon offset.
@@ -27,6 +30,7 @@ The web app is the source of truth; the SCAD mirrors its features.
 - **Plate sizing modes:** `Auto` (hug the content + padding) or `Manual` (exact length & width, with fit-to-plate scaling).
 - **Keyring** that auto-positions to the base, with adjustable hole diameter, ring wall, and free X/Y offset.
 - **Adjustable** base/text thickness, text bevel, corner radius, colors, and overall **model scale** (default 150%).
+- **Batch: many names at once** — type a list (`Noah | 2` for two) or import an order CSV (pick the name, order id and quantity columns). Every name gets a keychain with the current settings, packed onto plates that fit your bed; download one plate as 3MF or every plate plus `manifest.csv` (name → order → plate → position) as a ZIP. Each keychain is its own object in the slicer, each colour on its own filament slot. Up to 200 names.
 - **One-click 3MF export with colors** — each part (base, text, logo, keyring) arrives in the slicer as a separate named object with your chosen color, ready to map to filaments. STL export is also available (font baked into the geometry).
 
 ## Run the web app
@@ -37,6 +41,7 @@ Requires Node 18+.
 npm install
 npm run dev      # opens http://localhost:5173
 npm run build    # production build into dist/
+npm test         # headless geometry + batch export tests
 ```
 
 Pick a name, font, and style in the sidebar, then **Download 3MF (with colors)** — open it in Bambu Studio / PrusaSlicer / OrcaSlicer and assign a filament per part.

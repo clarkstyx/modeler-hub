@@ -1,37 +1,37 @@
-# Custom Spinner: notes for Claude Code
+# Box Modeler — notes for Claude Code
 
-Part of Clark's Valencia Modelers family (hub: `clarkstyx/modeler-hub`, served at `/m/custom-spinner/`).
-Clark is a beginner programmer who vibe-codes: explain in plain words, keep changes small, verify
-in the browser.
+Sliding-lid boxes, tins and sorting trays, plus stackable enclosure racks with drawer trays. One of
+Clark's Valencia Modelers. The hub (`clarkstyx/modeler-hub`) clones this repo, builds it with
+`vite build --base=/m/box-modeler/` and serves it behind the Patreon gate (Maker tier). Clark is a
+beginner programmer who vibe-codes: explain in plain words, keep changes small, and verify in the browser.
 
-## What lives where
+## Layout
 
-- `src/core/params.ts`: settings (`SpinnerParams`) and the fixed, measured `GEOMETRY`. Changing a
-  `GEOMETRY` number changes how the parts fit; check `docs/DESIGN.md` and run the tests first.
-- `src/spinner/parts.ts`: outer ring, inner ring and the blank face plate (manifold-3d revolves,
-  cones, extruded profiles). Built in the assembled frame: ring axis Z, spin axis Y, lug at +Y.
-- `src/spinner/facePlate.ts`: artwork → fitted, cleaned, partitioned colour inlays on the plate.
-- `src/pipeline/generate.ts`: builds every part, lays them out for printing (plates face-down) and
-  assembled (preview), validates meshes, exports 3MF / STL.
-- `src/image`, `src/geometry2d`, `src/mesh`, `src/export`: shared with the Trinket Tray generator.
-  The playbook is `.claude/skills/image-to-multicolor-print`.
-- `src/ui`: React page (worker-based, like the tray).
+- `src/core/` parameters (`params.ts`: `BoxParams`, `derive` for the box, `deriveRack` for the rack),
+  presets, settings file round-trip (`recipe.ts`), parameter checks (`validateParams.ts`).
+- `src/geometry/` manifold-3d builders: `buildBox.ts` (box + lid + lid fit test), `buildRack.ts`
+  (rack cube, drawer tray, joining keys, key fit test), `buildBatch.ts` (one lid per name on plates).
+- `src/pipeline/` runs everything in a Web Worker; `generate.ts` validates every mesh and blocks
+  export on errors.
+- `src/ui/` React sidebar (`App.tsx`, `RackControls.tsx`) and the three.js preview.
+- `src/shared/` is a **copy** of the hub's `packages/geometry/src/` (kernel, shapes, mesh checks,
+  3MF/STL, text). Each file says so in its header. Shared fixes belong in the hub package first;
+  then copy the changed files here so the two stay the same.
 
 ## Conventions
 
-- manifold-3d only; carve bodies (`blank − pockets`), never union side-by-side solids.
-- Export is blocked when any mesh check fails; never "repair" meshes, fix the geometry.
-- 3MF: one object per printed part group (OUTER_RING, INNER_RING, FRONT_PLATE, BACK_PLATE), one
-  `m:colorgroup` per colour, Bambu `model_settings.config` for filament slots.
-- The face plates print face-down; the back plate is the same part, so the image reads correctly
-  from both sides.
+- Lengths are millimetres everywhere in code; the rack UI can show inches.
+- Parts never overlap, every exported mesh is watertight, colours become 3MF filament slots.
+- Print orientation is part of the design: the box and lid print flat; the rack cube prints on its
+  back (no supports, no bridges); trays print flat.
+- Physical fits (lid clearance, tray stop, key clearance) are **not yet verified by a print**. The
+  hub's `docs/PRINT_VALIDATION.md` records defaults and test results; update it there.
 
 ## Commands
 
 ```bash
 npm install
-npm run dev
-npm test          # includes the 360° spin-clearance and plate-seat checks
-npm run check     # lint + typecheck + test + build
-npm run sample    # headless export to examples/output/
+npm run dev        # http://localhost:5181
+npm run check      # typecheck + vitest + build
+npm run validate   # every preset and edge case, writes out/*.3mf
 ```

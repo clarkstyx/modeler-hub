@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Valencia Modelers</title>
+    <title>Let's Make Studio</title>
     <meta name="description" content="Parametric 3D-print designers that run in your browser: name keychains, tags, signs, ornaments. Type, slide, export a multi-colour 3MF, print." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" />
@@ -15,8 +15,10 @@
         <a class="brand" href="/"><span class="dot"></span><span data-site-name>Modelers</span></a>
         <nav>
           <a href="/" aria-current="page">Modelers</a>
+          <a href="/workshop/">Workshop</a>
           <a href="/pricing/">Pricing</a>
           <a data-makerworld href="#" target="_blank" rel="noopener">MakerWorld</a>
+          <a data-etsy href="#" target="_blank" rel="noopener">Etsy</a>
           <span data-account></span>
         </nav>
       </div>
@@ -29,10 +31,38 @@
         <div class="cta">
           <a class="btn primary" href="/pricing/">See plans</a>
           <a class="btn" href="#modelers">Browse modelers</a>
+          <a class="btn" href="/workshop/">Play in the Workshop</a>
         </div>
       </section>
 
+      <p class="notice ok" id="welcome" hidden>Thank you, your membership is active. Your modelers are unlocked below.</p>
+
+      <ol class="steps how" aria-label="How it works">
+        <li><b>Pick a design</b>Keychains, tags, ornaments, boxes and more. Free ones need no account.</li>
+        <li><b>Make it yours</b>Type a name, choose colours, drag a slider. You see it in 3D as you go.</li>
+        <li><b>Download and print</b>Open the file in your slicer and press print. Colours are already separated.</li>
+      </ol>
+
+      <section class="new-strip popular" data-popular hidden></section>
+      <section class="new-strip" data-new hidden></section>
+
       <div id="modelers" data-cards></div>
+
+      <section class="plans-head" id="plans">
+        <h2>Unlock every modeler</h2>
+        <p>Pay by card, cancel any time. Your plan unlocks the moment you pay.</p>
+      </section>
+      <div class="tiers" data-tiers></div>
+      <section class="faq" id="help">
+        <h2>New to this? Start here</h2>
+        <details><summary>Do I need to know 3D design?</summary><p>No. Every modeler is a finished design with a few settings. You change the words, sizes and colours, and the shape is rebuilt for you.</p></details>
+        <details><summary>Which printers does it work with?</summary><p>Any normal filament (FDM) printer. You download a 3MF or STL file and open it in your slicer: Bambu Studio, OrcaSlicer, PrusaSlicer or Cura.</p></details>
+        <details><summary>I only have one colour. Can I still print these?</summary><p>Yes. Multi-colour designs come with each colour as its own part. With a colour changer (AMS) they print in one go. Without one, print in a single colour, or pause the print to swap filament.</p></details>
+        <details><summary>What is a 3MF file?</summary><p>A print file that also remembers which part is which colour. STL files hold the shape only. If your slicer opens 3MF, use it.</p></details>
+        <details><summary>Where do I begin?</summary><p>Open one of the Free modelers, type your name and download the file. It takes about two minutes and needs no account.</p></details>
+      </section>
+
+      <p class="muted" data-etsy-line>Just want one design? Get the ready-made file in our <a data-etsy href="#" target="_blank" rel="noopener">Etsy shop</a>.</p>
     </main>
 
     <footer>
@@ -44,6 +74,7 @@
     <script type="module">
       import { boot } from '/src/site.js';
       boot();
+      if (new URLSearchParams(location.search).get('welcome')) document.getElementById('welcome').hidden = false;
     </script>
   </body>
 </html>
