@@ -132,6 +132,7 @@ Run them headlessly: `npm test` and `npm run validate` in the `box-modeler` repo
 | 2026-12-15 | box-modeler | name caddy in the app: product switch, preset, typing a name, 3MF download | headless Chromium (dev server) | pass, 0 console errors |
 | – | box-modeler | name caddy: Petite print, letter undersides, name colour change | – | **not yet printed** |
 | 2026-12-16 | box-modeler | year box: 10 vitest (presets, compartments per digit + pocket, size, lid on the rim with its skirt outside, window lid + sheet inside the skirt + SVG, every font × 2027/2028/NOEL/8B&9 clean, spacing auto-join, refusals, 3MF + settings) + 7 validate cases; app: preset, lid on, 2028, 3MF and SVG downloads | vitest, `npm run validate`, headless Chromium | 99 tests pass, every case watertight, 0 console errors |
+| 2026-12-16 | box-modeler | year box outline-frame lid: rings round the holes of 0, 4, 6, 8, 9, A, B… were loose (up to 9 pieces); bridges added, every part one piece for 15 fonts × 2026–2030/2036/NOEL/Mia/LOVE/ABDOPQR/8B&9 (165 builds, all watertight); light preset (1.6 mm walls/floor); 100 tests, 60 validate cases across all products | vitest, `npm run validate`, piece count on the exported meshes | pass |
 | – | box-modeler | year box: lid fit, window sheet retention, full 2027 print | – | **not yet printed** |
 | – | box-modeler | physical lid fit | – | **not yet printed** |
 | – | box-modeler | enclosure rack: tray slide and stop, key fit, cube on its back without supports | – | **not yet printed** |
