@@ -34,10 +34,10 @@
   "modelers": [
     {
       "id": "name-keychain",
-      "popular": 4,
+      "popular": 1,
       "name": "Name Keychain",
       "repo": "clarkstyx/keychain-modeler",
-      "tagline": "Your name as a chunky keychain, 20 fonts, ring hole where you want it.",
+      "tagline": "Your name as a chunky keychain with a solid outline, 23 fonts and the ring where you want it. Batch a whole class or event onto print plates.",
       "category": "Keychains",
       "tier": "free",
       "status": "live",
@@ -46,7 +46,7 @@
     },
     {
       "id": "letter-beads",
-      "popular": 3,
+      "popular": 4,
       "name": "Letter Beads",
       "repo": "clarkstyx/letter_bead_creator",
       "tagline": "Stackable letter blocks for bead keychains and bracelets.",
@@ -192,7 +192,7 @@
     },
     {
       "id": "clicker",
-      "popular": 2,
+      "popular": 3,
       "name": "Clicker Maker",
       "repo": "clarkstyx/clicker",
       "tagline": "Keycap clickers on MX switches: your name, a charm on a dovetail, or a picture on every key for a clicker bar.",
@@ -244,7 +244,7 @@
     },
     {
       "id": "phone-stand",
-      "popular": 1,
+      "popular": 2,
       "name": "Phone Stand Keychain",
       "repo": "clarkstyx/Phonestand_keychain_can_opener",
       "tagline": "A keychain that flips open into a phone stand: printed in one piece, with a keyring, bottle opener and your name.",
