@@ -29,7 +29,7 @@ Grinch 103 pass, Dumpling 156 pass, Desktop Sign 22 pass, Jerry Can smoke test p
 
 | Hub id | Repo | Engine | Colour-ready 3MF | Image / SVG | Text | Validation | Save/load |
 |---|---|---|---|---|---|---|---|
-| name-keychain | keychain-modeler | three ExtrudeGeometry + clipper 2D | basematerials, separate items, **no Bambu slot config, unwelded** (`KeychainModeler.jsx:166-225`) | SVG only, one colour | 29 fonts fetched from jsDelivr at runtime | none | none |
+| name-keychain | keychain-modeler | three ExtrudeGeometry + clipper 2D | yes (Dec 2026): welded, one object with Base/Text/Keyring parts, `model_settings.config` slots; batch plates too | SVG only, one colour | 23 bundled fonts; fixed / target-length / letter-width sizing; per-name fonts in batch | 13 node tests (closed solids, solid outline, sizing) | none |
 | letter-beads | letter_bead_creator | manifold-3d | yes: welded, components, `model_settings.config` (`LetterBeadModeler.jsx:237-336`) | none | 8 bundled TTF + upload | hole-wall warnings | none |
 | name-tag | name-tag-modeler | ExtrudeGeometry + clipper, T-junction fix | welded assembly, no slot config (`NameTagModeler.jsx:362-426`) | SVG + raster trace (imagetracerjs), up to 6 colours | 6 Google fonts (runtime fetch) | fit readout only | none |
 | jerry-can | jerry-can-modeler | manifold-3d | basematerials only, separate items, **no XML escaping** (`src/export/threemf.js:32-46`) | none (3 built-in icons) | 5 bundled fonts, 3 lines, auto-fit | 2 warnings | localStorage + JSON |
@@ -66,7 +66,7 @@ four marked P0; they take effect on the hub once those PRs merge.
 
 | Product | Valencia equivalent | Status | Missing capabilities | Reusable engine | Priority | Effort |
 |---|---|---|---|---|---|---|
-| Name Keychain | name-keychain, bubble-keychain | **EXISTING** | Bambu slot config and welding in name-keychain's 3MF; export-rotation bug | keychain-modeler | P0 fix | S |
+| Name Keychain | name-keychain, bubble-keychain | **EXISTING** | none material (3MF slots + welding fixed Dec 2026, keychain-modeler PR #4) | keychain-modeler | – | – |
 | Name Keychain with Image | image-keychain (text + traced image + keyring, `ImageKeychainModeler.jsx:2481-2625`) | **EXISTING** | none material | image-keychain-modeler | – | – |
 | QR Code Keychain | none | **MISSING** | QR encoder, module-size/quiet-zone rules, scannability test | image-keychain plate + keyring; new `qr` module | P3 | M |
 | Contact Card Keychain | name-tag (2 lines), image-keychain (3 lines) | **PARTIAL** | 4+ lines, phone/email layout, two-sided | name-tag text stack | P3 | S |
