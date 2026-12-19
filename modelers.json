@@ -243,6 +243,16 @@
       "makerworld": ""
     },
     {
+      "id": "cart-token",
+      "name": "Cart Token",
+      "path": "modelers/cart-token",
+      "tagline": "A shopping cart coin keychain, loonie size, with a cart icon, your logo, initials or a QR code set flush in the face.",
+      "category": "Keychains",
+      "tier": "seller",
+      "status": "hidden",
+      "makerworld": ""
+    },
+    {
       "id": "phone-stand",
       "popular": 2,
       "name": "Phone Stand Keychain",

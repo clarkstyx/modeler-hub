@@ -42,6 +42,7 @@ P1-3 above and two batch 2 follow-ups (the Trinket pinch fix and bundled fonts).
 | P2-3 | MX clicker family | new engine | 5 clicker products | Cherry MX plate cut-out 14.0 mm, 1.5 mm plate, stem cross 4.0 × 1.1 mm from the datasheet; calibration coupon required |
 | P2-4 | Image Keychain ornament/plaque presets; Name Tag strap slot + magnet pockets; Letter Beads pet-collar preset | existing | Image to Ornament, Printed-Photo Plaque, Bag & Luggage Tag, Name Badge, Pet Collar Beads | – |
 | P2-5 | Phone stand keychain (print-in-place kickstand, keyring, bottle opener, name inlay) | ✅ own engine: `clarkstyx/Phonestand_keychain_can_opener`, id `phone-stand`, Maker; our version of the most-printed MakerWorld phone stand (`docs/DESIGN.md` there has the measurements) | Phone Stand Keychain, Short desk stand, Bottle-opener keychain | base is now the capsule design Clark printed (hinge verified); the new leaf-spring click, the logo plate and the built-in clicker (MX socket shared with the Clicker Maker) need a print (see `PRINT_VALIDATION.md`); AI assistant to be ported back; MakerWorld free version |
+| P2-6 | Shopping cart token (loonie coin keychain, cart icon / logo / QR / initials, flush inlay) | 🟡 draft PR, hidden: hub `modelers/cart-token/`, id `cart-token`, Seller | Cart Token, QR promo token, logo giveaway token | calibration set must be tried in real carts and a printed QR scanned before it goes live (see `PRINT_VALIDATION.md`) |
 
 ## Batch 5
 
